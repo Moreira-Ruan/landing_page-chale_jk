@@ -5,6 +5,7 @@ export interface GalleryItem {
   title: string;
   category: string;
   imageUrl: string;
+  videoUrl?: string;
   description: string;
   date: string;
 }

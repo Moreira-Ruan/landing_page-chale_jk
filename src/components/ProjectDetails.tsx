@@ -18,7 +18,8 @@ import {
   Sparkles, 
   Compass,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Video
 } from 'lucide-react';
 import { GALLERY_ITEMS, MILESTONES, GUEST_GALLERY_ITEMS, AMENITIES } from '../data';
 import { GalleryItem, Phase } from '../types';
@@ -52,6 +53,7 @@ export const ProjectDetails: React.FC<ProjectDetailsProps> = ({ phase }) => {
     { id: 'structure', label: 'Estrutura', icon: <Hammer size={13} /> },
     { id: 'finishes', label: 'Acabamentos', icon: <Camera size={13} /> },
     { id: 'landscape', label: 'Paisagem', icon: <Compass size={13} /> },
+    { id: 'drone', label: 'Drone', icon: <Video size={13} /> },
   ];
 
   // Phase 2 definitions
@@ -77,7 +79,7 @@ export const ProjectDetails: React.FC<ProjectDetailsProps> = ({ phase }) => {
     const timer = setInterval(() => {
       setDirection(1);
       setCurrentIndex((prev) => (prev + 1) % filteredGallery.length);
-    }, 4500); // Altera a cada 4.5 segundos
+    }, 3500); // Altera a cada 3.5 segundos
 
     return () => clearInterval(timer);
   }, [activeCategory, filteredGallery.length]);
@@ -440,24 +442,45 @@ export const ProjectDetails: React.FC<ProjectDetailsProps> = ({ phase }) => {
                 
                 return (
                   <div className="grid grid-cols-1 md:grid-cols-12">
-                    {/* Image panel */}
-                    <div className={`md:col-span-8 flex items-center justify-center aspect-[4/3] md:aspect-auto md:h-[70vh] overflow-hidden ${
-                      isProjectBlueprint ? 'bg-white max-md:p-4' : 'bg-brand-dark/15'
-                    }`}>
-                      <img
-                        src={selectedPhoto.imageUrl}
-                        alt={selectedPhoto.title}
-                        referrerPolicy="no-referrer"
-                        className={`w-full h-full ${
-                          isProjectBlueprint ? 'object-contain md:object-cover' : 'object-cover'
-                        }`}
-                      />
+                    {/* Media panel (Foto ou Vídeo) */}
+                    <div
+                      className={`md:col-span-8 flex items-center justify-center aspect-[4/3] md:aspect-auto md:h-[70vh] overflow-hidden ${
+                        isProjectBlueprint
+                          ? "bg-white max-md:p-4"
+                          : "bg-brand-dark/15"
+                      }`}
+                    >
+                      {selectedPhoto.videoUrl ? (
+                        <video
+                          src={selectedPhoto.videoUrl}
+                          poster={selectedPhoto.imageUrl}
+                          controls
+                          autoPlay
+                          loop
+                          playsInline
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <img
+                          src={selectedPhoto.imageUrl}
+                          alt={selectedPhoto.title}
+                          referrerPolicy="no-referrer"
+                          className={`w-full h-full ${
+                            isProjectBlueprint
+                              ? "object-contain md:object-cover"
+                              : "object-cover"
+                          }`}
+                        />
+                      )}
                     </div>
                     {/* Details panel */}
                     <div className="md:col-span-4 p-6 sm:p-8 flex flex-col justify-between bg-brand-cream h-auto md:h-[70vh]">
                       <div>
                         <span className="text-[10px] sm:text-xs uppercase font-mono font-bold tracking-widest text-brand-medium block mb-2">
-                          Categoria: {currentCategories.find(c => c.id === selectedPhoto.category)?.label || selectedPhoto.category}
+                          Categoria:{" "}
+                          {currentCategories.find(
+                            (c) => c.id === selectedPhoto.category,
+                          )?.label || selectedPhoto.category}
                         </span>
                         <h4 className="serif-title text-xl sm:text-2xl text-brand-dark font-medium leading-tight mb-4">
                           {selectedPhoto.title}
@@ -466,9 +489,13 @@ export const ProjectDetails: React.FC<ProjectDetailsProps> = ({ phase }) => {
                           {selectedPhoto.description}
                         </p>
                       </div>
-                      
+
                       <div className="pt-6 border-t border-brand-dark/10 flex items-center justify-between text-xs text-brand-dark/60 font-mono">
-                        <span>{phase === 'phase1' ? 'Acompanhamento Técnico' : 'Registro de Experiência'}</span>
+                        <span>
+                          {phase === "phase1"
+                            ? "Acompanhamento Técnico"
+                            : "Registro de Experiência"}
+                        </span>
                         <span>{selectedPhoto.date}</span>
                       </div>
                     </div>

@@ -17,6 +17,7 @@ const fundacao4Webp = new URL('./assets/fundacao4.webp', import.meta.url).href;
 const estrutura2Webp = new URL('./assets/estrutura2.webp', import.meta.url).href;
 const estrutura3Webp = new URL('./assets/estrutura3.webp', import.meta.url).href;
 const paisagem4Webp = new URL('./assets/paisagem4.webp', import.meta.url).href;
+const thumbnailDroneWebp = new URL('./assets/thumbnail-drone.webp', import.meta.url).href;
 
 export { backgroundWebp };
 
@@ -78,8 +79,8 @@ export const MILESTONES: Milestone[] = [
   {
     id: "m7",
     title: "Deck, Banheira e Paisagismo",
-    status: "pending",
-    percentage: 20,
+    status: "in-progress",
+    percentage: 30,
     description: "Construção do deck de madeira externo, instalação da banheira aquecida e recomposição do paisagismo local."
   }
 ];
@@ -212,7 +213,16 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     imageUrl: paisagem4Webp,
     description: "Estudo tridimensional detalhado da elevação do terreno e recuo regulamentar, respeitando integralmente a vegetação circundante.",
     date: "Julho 2025"
-  }
+  },
+  {
+    id: "g17",
+    title: "Drone Capturando a Obra",
+    category: "drone",
+    imageUrl: thumbnailDroneWebp,
+    videoUrl: "/videos/drone.mp4",
+    description: "Filmagem aérea em alta definição mostrando a evolução da obra do Chalé JK e sua integração com a paisagem natural.",
+    date: "Julho 2026"
+  },
 ];
 
 export const ATTRACTIONS: Attraction[] = [
