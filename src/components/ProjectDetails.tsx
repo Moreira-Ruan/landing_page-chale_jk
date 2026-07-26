@@ -444,10 +444,12 @@ export const ProjectDetails: React.FC<ProjectDetailsProps> = ({ phase }) => {
                   <div className="grid grid-cols-1 md:grid-cols-12">
                     {/* Media panel (Foto ou Vídeo) */}
                     <div
-                      className={`md:col-span-8 flex items-center justify-center aspect-[4/3] md:aspect-auto md:h-[70vh] overflow-hidden ${
-                        isProjectBlueprint
-                          ? "bg-white max-md:p-4"
-                          : "bg-brand-dark/15"
+                      className={`flex items-center justify-center overflow-hidden bg-brand-dark/20 ${
+                        isProjectBlueprint ? "bg-white max-md:p-4" : ""
+                      } ${
+                        selectedPhoto.videoUrl
+                          ? "col-span-1 md:col-span-8 aspect-[9/16] sm:aspect-video md:aspect-auto md:h-[70vh]"
+                          : "col-span-1 md:col-span-8 aspect-[4/3] md:aspect-auto md:h-[70vh]"
                       }`}
                     >
                       {selectedPhoto.videoUrl ? (
@@ -458,7 +460,7 @@ export const ProjectDetails: React.FC<ProjectDetailsProps> = ({ phase }) => {
                           autoPlay
                           loop
                           playsInline
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover md:object-contain"
                         />
                       ) : (
                         <img
