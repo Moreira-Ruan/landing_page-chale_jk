@@ -1,457 +1,555 @@
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import useEmblaCarousel from "embla-carousel-react";
 import {
   CheckCircle2,
   Circle,
   Clock,
-  Camera,
-  Grid,
-  Landmark,
-  Layers,
-  Hammer,
-  Bath,
-  Bed,
-  Utensils,
-  Flame,
-  Wifi,
-  Heart,
-  Sparkles,
-  Compass,
   ChevronLeft,
   ChevronRight,
-  Video,
+  Pause,
+  Play,
+  ArrowLeft,
+  X,
 } from "lucide-react";
-import {
-  GALLERY_ITEMS,
-  MILESTONES,
-  GUEST_GALLERY_ITEMS,
-  AMENITIES,
-} from "../data";
-import { GalleryItem, Phase } from "../types";
+import { CHALE_HOJE_ITEMS, GALLERY_ITEMS, MILESTONES } from "../data";
+import { GalleryItem } from "../types";
 
-interface ProjectDetailsProps {
-  phase: Phase;
-}
+const AUTO_INTERVAL_MS = 6000;
+const MANUAL_RESUME_DELAY_MS = 10000;
 
-export const ProjectDetails: React.FC<ProjectDetailsProps> = ({ phase }) => {
-  const [activeCategory, setActiveCategory] = useState<string>("all");
+// Fotos horizontais 4:3/16:9 que preenchem a moldura sem perder assunto
+const HORIZONTAL_COVER_IDS = new Set(["ch1", "g4", "g11", "g12", "g13"]);
+
+// Ordem dos grupos na galeria única:
+// 1. 7 fotos recentes (Outubro 2026), começando pela fachada iluminada
+// 2. 16 fotos anteriores da construção e vídeo de drone
+// 3. 1 imagem do projeto (corte arquitetônico)
+const CONSTRUCTION_HISTORY_ITEMS = GALLERY_ITEMS.filter(
+  (item) => item.mediaType !== "Imagem do projeto",
+);
+
+const PROJECT_RENDER_ITEMS = GALLERY_ITEMS.filter(
+  (item) => item.mediaType === "Imagem do projeto",
+);
+
+const COMBINED_GALLERY_ITEMS: GalleryItem[] = [
+  ...CHALE_HOJE_ITEMS,
+  ...CONSTRUCTION_HISTORY_ITEMS,
+  ...PROJECT_RENDER_ITEMS,
+];
+
+const getVisibleCountForWidth = (width: number): 1 | 2 | 3 => {
+  if (width >= 1024) return 3;
+  if (width >= 640) return 2;
+  return 1;
+};
+
+export const ProjectDetails: React.FC = () => {
+  const shouldReduceMotion = useReducedMotion();
   const [selectedPhoto, setSelectedPhoto] = useState<GalleryItem | null>(null);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
-  const [direction, setDirection] = useState<number>(1);
+  const [showAllGrid, setShowAllGrid] = useState<boolean>(false);
+  const [visibleCount, setVisibleCount] = useState<1 | 2 | 3>(() =>
+    typeof window !== "undefined" ? getVisibleCountForWidth(window.innerWidth) : 3,
+  );
 
-  // Reset category filter when switching phases to ensure valid defaults
-  useEffect(() => {
-    setActiveCategory("all");
-    setCurrentIndex(0);
-  }, [phase]);
-
-  // Reset slide index when active category changes
-  useEffect(() => {
-    setCurrentIndex(0);
-  }, [activeCategory]);
-
-  // Phase 1 definitions
-  const constructionCategories = [
-    { id: "all", label: "Ver Todos", icon: <Grid size={13} /> },
-    { id: "render", label: "Projeto", icon: <Landmark size={13} /> },
-    { id: "foundation", label: "Fundação", icon: <Layers size={13} /> },
-    { id: "structure", label: "Estrutura", icon: <Hammer size={13} /> },
-    { id: "finishes", label: "Acabamentos", icon: <Camera size={13} /> },
-    { id: "landscape", label: "Paisagem", icon: <Compass size={13} /> },
-    { id: "drone", label: "Drone", icon: <Video size={13} /> },
-  ];
-
-  // Phase 2 definitions
-  const experienceCategories = [
-    { id: "all", label: "Ver Todos", icon: <Grid size={13} /> },
-    { id: "bedroom", label: "Suíte & Vista", icon: <Bed size={13} /> },
-    { id: "leisure", label: "Lazer & Deck", icon: <Bath size={13} /> },
-    { id: "kitchen", label: "Cozinha Gourmet", icon: <Utensils size={13} /> },
-    { id: "nature", label: "Mata & Entorno", icon: <Compass size={13} /> },
-  ];
-
-  const currentCategories =
-    phase === "phase1" ? constructionCategories : experienceCategories;
-  const currentGalleryData =
-    phase === "phase1" ? GALLERY_ITEMS : GUEST_GALLERY_ITEMS;
-
-  const filteredGallery =
-    activeCategory === "all"
-      ? currentGalleryData
-      : currentGalleryData.filter((item) => item.category === activeCategory);
-
-  // Automatic sliding for carousel when "all" is active
-  useEffect(() => {
-    if (activeCategory !== "all" || filteredGallery.length <= 1) return;
-
-    const timer = setInterval(() => {
-      setDirection(1);
-      setCurrentIndex((prev) => (prev + 1) % filteredGallery.length);
-    }, 3500); // Altera a cada 3.5 segundos
-
-    return () => clearInterval(timer);
-  }, [activeCategory, filteredGallery.length]);
-
-  const nextSlide = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    setDirection(1);
-    setCurrentIndex((prev) => (prev + 1) % filteredGallery.length);
-  };
-
-  const prevSlide = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    setDirection(-1);
-    setCurrentIndex(
-      (prev) => (prev - 1 + filteredGallery.length) % filteredGallery.length,
-    );
-  };
-
-  const getAmenityIcon = (iconName: string) => {
-    switch (iconName) {
-      case "jacuzzi":
-        return <Bath className="text-emerald-600" size={18} />;
-      case "bed":
-        return <Bed className="text-emerald-600" size={18} />;
-      case "kitchen":
-        return <Utensils className="text-emerald-600" size={18} />;
-      case "fire":
-        return <Flame className="text-amber-600" size={18} />;
-      case "wifi":
-        return <Wifi className="text-emerald-600" size={18} />;
-      case "pet":
-        return <Heart className="text-rose-500 fill-rose-500/10" size={18} />;
-      case "compass":
-        return <Compass className="text-emerald-600" size={18} />;
-      default:
-        return <Sparkles className="text-emerald-600" size={18} />;
+  // Auto-advance state: paused by default for prefers-reduced-motion
+  const [userPaused, setUserPaused] = useState<boolean>(() => {
+    if (typeof window !== "undefined" && window.matchMedia) {
+      return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     }
+    return false;
+  });
+  const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [nextDelayMs, setNextDelayMs] = useState<number>(AUTO_INTERVAL_MS);
+  const [isInView, setIsInView] = useState<boolean>(true);
+  const [isTabVisible, setIsTabVisible] = useState<boolean>(() =>
+    typeof document !== "undefined" ? document.visibilityState === "visible" : true,
+  );
+
+  const galleryRef = useRef<HTMLDivElement | null>(null);
+  const isDraggingRef = useRef<boolean>(false);
+  const wasDraggedRef = useRef<boolean>(false);
+  const totalItems = COMBINED_GALLERY_ITEMS.length;
+
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    loop: true,
+    align: "start",
+    slidesToScroll: 1,
+    startIndex: currentIndex,
+    duration: shouldReduceMotion ? 0 : 28,
+  });
+
+  // Responsive card count for counter display
+  useEffect(() => {
+    const handleResize = () => {
+      setVisibleCount(getVisibleCountForWidth(window.innerWidth));
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // Sync Embla events: select, pointerDown, pointerUp/settle
+  useEffect(() => {
+    if (!emblaApi) return;
+
+    const onSelect = () => {
+      setCurrentIndex(emblaApi.selectedScrollSnap());
+    };
+
+    const onPointerDown = () => {
+      isDraggingRef.current = true;
+      wasDraggedRef.current = false;
+      setIsDragging(true);
+      setNextDelayMs(MANUAL_RESUME_DELAY_MS);
+    };
+
+    const onScroll = () => {
+      if (isDraggingRef.current) {
+        wasDraggedRef.current = true;
+      }
+    };
+
+    const onPointerUpOrSettle = () => {
+      isDraggingRef.current = false;
+      setIsDragging(false);
+    };
+
+    onSelect();
+    emblaApi.on("select", onSelect);
+    emblaApi.on("pointerDown", onPointerDown);
+    emblaApi.on("scroll", onScroll);
+    emblaApi.on("pointerUp", onPointerUpOrSettle);
+    emblaApi.on("settle", onPointerUpOrSettle);
+
+    return () => {
+      emblaApi.off("select", onSelect);
+      emblaApi.off("pointerDown", onPointerDown);
+      emblaApi.off("scroll", onScroll);
+      emblaApi.off("pointerUp", onPointerUpOrSettle);
+      emblaApi.off("settle", onPointerUpOrSettle);
+    };
+  }, [emblaApi]);
+
+  // Suspend auto-advance when gallery is outside viewport
+  useEffect(() => {
+    const el = galleryRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsInView(entry.isIntersecting);
+      },
+      { threshold: 0.15 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Suspend auto-advance when browser tab is in background
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      setIsTabVisible(document.visibilityState === "visible");
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, []);
+
+  // Single auto-advance timer tied to Embla API
+  useEffect(() => {
+    if (
+      !emblaApi ||
+      userPaused ||
+      isDragging ||
+      showAllGrid ||
+      !isInView ||
+      !isTabVisible ||
+      selectedPhoto !== null ||
+      totalItems <= 1
+    ) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      emblaApi.scrollNext();
+      setNextDelayMs(AUTO_INTERVAL_MS);
+    }, nextDelayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    emblaApi,
+    currentIndex,
+    userPaused,
+    isDragging,
+    showAllGrid,
+    isInView,
+    isTabVisible,
+    selectedPhoto,
+    nextDelayMs,
+    totalItems,
+  ]);
+
+  const handleManualPrev = useCallback(() => {
+    if (!emblaApi) return;
+    emblaApi.scrollPrev();
+    setNextDelayMs(MANUAL_RESUME_DELAY_MS);
+  }, [emblaApi]);
+
+  const handleManualNext = useCallback(() => {
+    if (!emblaApi) return;
+    emblaApi.scrollNext();
+    setNextDelayMs(MANUAL_RESUME_DELAY_MS);
+  }, [emblaApi]);
+
+  const handleToggleAutoplay = () => {
+    setUserPaused((prev) => {
+      const next = !prev;
+      if (!next) {
+        setNextDelayMs(AUTO_INTERVAL_MS);
+      }
+      return next;
+    });
+  };
+
+  const handleCardOpen = (item: GalleryItem, fromCarousel: boolean) => {
+    if (fromCarousel && wasDraggedRef.current) {
+      wasDraggedRef.current = false;
+      return;
+    }
+    setSelectedPhoto(item);
+  };
+
+  const rangeStart = currentIndex + 1;
+  const rangeEnd = ((currentIndex + visibleCount - 1) % totalItems) + 1;
+  const rangeLabel =
+    visibleCount === 1
+      ? `${rangeStart} de ${totalItems}`
+      : `${rangeStart}–${rangeEnd} de ${totalItems}`;
+
+  const renderMediaCard = (item: GalleryItem, fromCarousel: boolean) => {
+    const useCover = HORIZONTAL_COVER_IDS.has(item.id);
+    const isProjectBlueprint = item.mediaType === "Imagem do projeto";
+
+    return (
+      <button
+        type="button"
+        onClick={() => handleCardOpen(item, fromCarousel)}
+        className="w-full text-left rounded-2xl overflow-hidden bg-brand-cream border border-brand-dark/15 hover:border-brand-medium hover:shadow-md transition-all duration-200 active:scale-[0.99] flex flex-col group cursor-pointer h-full select-none"
+        id={fromCarousel ? `gallery-card-${item.id}` : `gallery-grid-card-${item.id}`}
+      >
+        {/* Frame with reserved 4:3 aspect ratio */}
+        <div
+          className={`aspect-[4/3] w-full overflow-hidden relative ${
+            isProjectBlueprint ? "bg-white" : "bg-[var(--color-brand-frame)]"
+          }`}
+        >
+          <img
+            src={item.imageUrl}
+            alt={item.alt}
+            loading={fromCarousel ? "eager" : "lazy"}
+            draggable={false}
+            className={`w-full h-full ${
+              useCover ? "object-cover" : "object-contain"
+            } group-hover:scale-[1.02] transition-transform duration-500 ease-out`}
+          />
+
+          {/* Subtle badge for drone video without darkening photo at rest */}
+          {item.videoUrl && (
+            <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-cream/95 text-brand-dark text-xs font-semibold shadow-sm border border-brand-dark/15">
+              <Play size={12} strokeWidth={2} aria-hidden="true" className="fill-current" />
+              <span>Vídeo</span>
+            </span>
+          )}
+        </div>
+
+        {/* Card info: category + title */}
+        <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between bg-brand-cream border-t border-brand-dark/10">
+          <div>
+            <span className="text-xs font-semibold text-brand-medium block">
+              {item.mediaType} · {item.subject}
+            </span>
+            <h3 className="font-sans font-semibold text-sm sm:text-base text-brand-dark mt-1.5 leading-snug line-clamp-2 min-h-[2.75rem]">
+              {item.title}
+            </h3>
+          </div>
+        </div>
+      </button>
+    );
   };
 
   return (
     <section
-      className="py-24 px-4 sm:px-6 lg:px-8 bg-brand-cream text-brand-dark"
+      className="py-20 sm:py-24 px-4 sm:px-6 lg:px-8 bg-brand-cream text-brand-ink"
       id="por-dentro-do-projeto"
     >
       <div className="max-w-7xl mx-auto">
         {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-16">
+        <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-14">
           <span className="text-brand-medium font-semibold text-xs tracking-widest uppercase block mb-3 font-sans">
-            {phase === "phase1" ? "Acompanhe de Perto" : "Luxo & Exclusividade"}
+            Obra na reta final
           </span>
           <h2
             className="serif-title text-3xl sm:text-4xl text-brand-dark font-medium tracking-tight"
             id="project-details-heading"
           >
-            {phase === "phase1"
-              ? "Por dentro do projeto da cabana"
-              : "Seu refúgio de alto padrão equipado com todo conforto"}
+            Por dentro do projeto da cabana
           </h2>
-          <p className="text-brand-dark/70 font-light mt-4 text-sm sm:text-base leading-relaxed">
-            {phase === "phase1"
-              ? "Transparência total na construção do seu próximo refúgio. Veja cada etapa, da fundação rochosa aos acabamentos de madeira rústica e telhas termoacústicas."
-              : "O Chalé JK foi projetado milimetricamente para ser uma obra de arte arquitetônica imersa na natureza de Piri. Oferecemos sofisticação, automação e bem-estar em cada metro quadrado."}
+          <p className="text-brand-dark/80 font-normal mt-4 text-sm sm:text-base leading-relaxed">
+            Confira as fotos recentes do chalé, os registros anteriores da construção e o desenho do projeto arquitetônico.
           </p>
         </div>
 
-        {/* Grid Container for Milestones/Amenities + Gallery */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          {/* Left Column (5 cols) */}
-          <div className="lg:col-span-5 bg-brand-light/60 border border-brand-dark/5 rounded-3xl p-6 sm:p-8 shadow-sm">
-            {phase === "phase1" ? (
-              /* PHASE 1: Milestones list */
-              <>
-                <h3 className="serif-title text-xl text-brand-dark font-medium mb-6 flex items-center gap-2">
-                  <Clock size={18} className="text-brand-medium" />
-                  Estágios da Obra
-                </h3>
-
-                <div className="space-y-6">
-                  {MILESTONES.map((milestone, idx) => {
-                    const isCompleted = milestone.status === "completed";
-                    const isInProgress = milestone.status === "in-progress";
-
-                    return (
-                      <div
-                        key={milestone.id}
-                        className="relative pl-8 flex flex-col group"
-                        id={`milestone-${milestone.id}`}
-                      >
-                        {/* Vertical Connecting Line */}
-                        {idx < MILESTONES.length - 1 && (
-                          <div className="absolute left-3 top-6 bottom-[-24px] w-[1.5px] bg-brand-dark/15"></div>
-                        )}
-
-                        {/* Milestone Status Marker */}
-                        <div className="absolute left-0 top-1">
-                          {isCompleted ? (
-                            <CheckCircle2
-                              size={21}
-                              className="text-[#2a4128] bg-brand-cream rounded-full"
-                            />
-                          ) : isInProgress ? (
-                            <span className="relative flex h-[21px] w-[21px] items-center justify-center">
-                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-medium/30 opacity-75"></span>
-                              <span className="relative inline-flex rounded-full h-3 w-3 bg-brand-medium"></span>
-                            </span>
-                          ) : (
-                            <Circle
-                              size={21}
-                              className="text-brand-dark/25 bg-brand-cream rounded-full"
-                            />
-                          )}
-                        </div>
-
-                        {/* Content */}
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <h4
-                              className={`font-sans font-semibold text-sm sm:text-base ${isCompleted ? "text-brand-dark" : isInProgress ? "text-brand-medium" : "text-brand-dark/50"}`}
-                            >
-                              {milestone.title}
-                            </h4>
-                            <span
-                              className={`text-xs font-mono font-semibold ${isCompleted ? "text-brand-dark/75" : isInProgress ? "text-brand-medium" : "text-brand-dark/40"}`}
-                            >
-                              {milestone.percentage}%
-                            </span>
-                          </div>
-                          <p
-                            className={`text-xs sm:text-sm font-light mt-1.5 leading-relaxed ${isCompleted ? "text-brand-dark/70" : isInProgress ? "text-brand-dark/80" : "text-brand-dark/40"}`}
-                          >
-                            {milestone.description}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            ) : (
-              /* PHASE 2: Amenities list */
-              <>
-                <h3 className="serif-title text-xl text-brand-dark font-medium mb-6 flex items-center gap-2">
-                  <Sparkles
-                    size={18}
-                    className="text-brand-medium animate-pulse"
-                  />
-                  Comodidades Inclusas
-                </h3>
-
-                <div className="space-y-6">
-                  {AMENITIES.map((amenity) => (
+        {/* 1. GALERIA RESPONSIVA (Embla Carousel contínuo + Grade completa) */}
+        <motion.div
+          ref={galleryRef}
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: "some" }}
+          transition={{ duration: 0.35, ease: "easeOut" }}
+          className="scroll-mt-36"
+          id="galeria-chale"
+        >
+          {!showAllGrid ? (
+            <div id="gallery-carousel-container">
+              {/* Embla Viewport */}
+              <div
+                ref={emblaRef}
+                className="overflow-hidden cursor-grab active:cursor-grabbing"
+                role="region"
+                aria-roledescription="carrossel"
+                aria-label="Galeria de fotos e registros da obra do Chalé JK"
+              >
+                {/* Continuous Horizontal Track: all 24 slides mounted with stable keys */}
+                <div className="flex -ml-4 touch-pan-y">
+                  {COMBINED_GALLERY_ITEMS.map((item) => (
                     <div
-                      key={amenity.id}
-                      className="flex gap-4 items-start"
-                      id={`amenity-${amenity.id}`}
+                      key={item.id}
+                      className="pl-4 flex-[0_0_84%] sm:flex-[0_0_50%] lg:flex-[0_0_33.3333%] min-w-0"
                     >
-                      {/* Icon container */}
-                      <div className="bg-brand-cream border border-brand-dark/5 p-2.5 rounded-xl shadow-inner shrink-0 text-brand-dark flex items-center justify-center h-10 w-10">
-                        {getAmenityIcon(amenity.iconName)}
-                      </div>
-
-                      {/* Texts */}
-                      <div>
-                        <h4 className="font-sans font-semibold text-sm sm:text-base text-brand-dark">
-                          {amenity.title}
-                        </h4>
-                        <p className="text-xs sm:text-sm text-brand-dark/70 font-light mt-1 leading-relaxed">
-                          {amenity.description}
-                        </p>
-                      </div>
+                      {renderMediaCard(item, true)}
                     </div>
                   ))}
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Right Column: Filterable Gallery (7 cols) */}
-          <div className="lg:col-span-7 flex flex-col gap-6">
-            {/* Category Filter Pills */}
-            <div
-              className="flex flex-wrap items-center gap-1.5 border-b border-brand-dark/10 pb-4"
-              id="gallery-filters"
-            >
-              {currentCategories.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => setActiveCategory(cat.id)}
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all ${
-                    activeCategory === cat.id
-                      ? "bg-brand-dark text-brand-cream shadow-sm font-semibold"
-                      : "bg-brand-light text-brand-dark/75 hover:bg-brand-light/90 hover:text-brand-dark"
-                  }`}
-                  id={`filter-btn-${cat.id}`}
-                >
-                  {cat.icon}
-                  {cat.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Gallery Grid or Carousel */}
-            {activeCategory === "all" ? (
-              <div className="relative w-full" id="gallery-carousel-container">
-                <div className="relative overflow-hidden rounded-2xl bg-brand-light border border-brand-dark/5 shadow-sm min-h-[420px] flex flex-col justify-between">
-                  {/* Carousel Active Slide */}
-                  {filteredGallery.length > 0 &&
-                    (() => {
-                      const item = filteredGallery[currentIndex];
-                      return (
-                        <div className="relative flex-1 flex flex-col">
-                          <AnimatePresence mode="wait">
-                            <motion.div
-                              key={currentIndex}
-                              initial={{ opacity: 0, x: direction * 50 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              exit={{ opacity: 0, x: -direction * 50 }}
-                              transition={{ duration: 0.3, ease: "easeInOut" }}
-                              className="w-full flex-1 flex flex-col cursor-pointer group"
-                              onClick={() => setSelectedPhoto(item)}
-                            >
-                              {/* Image frame */}
-                              <div className="aspect-video w-full overflow-hidden bg-brand-dark/10 relative">
-                                <img
-                                  src={item.imageUrl}
-                                  alt={item.title}
-                                  referrerPolicy="no-referrer"
-                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                                />
-                                {/* Slide index badge */}
-                                <div className="absolute top-4 left-4 bg-brand-dark/80 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-mono text-brand-cream uppercase tracking-wider">
-                                  {currentIndex + 1} / {filteredGallery.length}
-                                </div>
-                              </div>
-                              {/* Info */}
-                              <div className="p-5 sm:p-6 bg-brand-cream flex-1 flex flex-col justify-between border-t border-brand-dark/5">
-                                <div>
-                                  <div className="flex justify-between items-start gap-1">
-                                    <span className="text-[10px] uppercase font-mono font-bold tracking-wider text-brand-medium">
-                                      {currentCategories.find(
-                                        (c) => c.id === item.category,
-                                      )?.label || item.category}
-                                    </span>
-                                    <span className="text-[10px] text-brand-dark/50 font-light font-mono">
-                                      {item.date}
-                                    </span>
-                                  </div>
-                                  <h5 className="font-sans font-semibold text-sm sm:text-base text-brand-dark mt-2 group-hover:text-brand-medium transition-colors">
-                                    {item.title}
-                                  </h5>
-                                  <p className="text-xs sm:text-sm text-brand-dark/70 font-light mt-2 leading-relaxed">
-                                    {item.description}
-                                  </p>
-                                </div>
-                              </div>
-                            </motion.div>
-                          </AnimatePresence>
-                        </div>
-                      );
-                    })()}
-
-                  {/* Carousel Controls */}
-                  <div className="flex items-center justify-between px-4 py-3 bg-brand-light border-t border-brand-dark/5">
-                    <button
-                      onClick={prevSlide}
-                      className="p-2.5 rounded-full border border-brand-dark/10 hover:bg-brand-dark/5 text-brand-dark transition-colors active:scale-95"
-                      aria-label="Slide anterior"
-                    >
-                      <ChevronLeft size={20} />
-                    </button>
-
-                    {/* Dots indicators */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto max-w-[150px] sm:max-w-none px-2 py-1 scrollbar-none">
-                      {filteredGallery.map((_, index) => (
-                        <button
-                          key={index}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDirection(index > currentIndex ? 1 : -1);
-                            setCurrentIndex(index);
-                          }}
-                          className={`h-2 rounded-full transition-all duration-300 ${
-                            index === currentIndex
-                              ? "w-6 bg-brand-medium"
-                              : "w-2 bg-brand-dark/20 hover:bg-brand-dark/40"
-                          }`}
-                          aria-label={`Ir para o slide ${index + 1}`}
-                        />
-                      ))}
-                    </div>
-
-                    <button
-                      onClick={nextSlide}
-                      className="p-2.5 rounded-full border border-brand-dark/10 hover:bg-brand-dark/5 text-brand-dark transition-colors active:scale-95"
-                      aria-label="Próximo slide"
-                    >
-                      <ChevronRight size={20} />
-                    </button>
-                  </div>
                 </div>
               </div>
-            ) : (
-              /* Gallery Grid for other individual categories */
-              <motion.div
-                layout
-                className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-                id="gallery-grid"
-              >
-                <AnimatePresence mode="popLayout">
-                  {filteredGallery.map((item) => (
-                    <motion.div
-                      layout
-                      initial={{ opacity: 0, scale: 0.95 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.95 }}
-                      transition={{ duration: 0.3 }}
-                      key={item.id}
-                      className="relative group overflow-hidden rounded-2xl bg-brand-light border border-brand-dark/5 shadow-sm cursor-pointer"
-                      onClick={() => setSelectedPhoto(item)}
-                      id={`gallery-item-${item.id}`}
-                    >
-                      {/* Image frame */}
-                      <div className="aspect-video w-full overflow-hidden bg-brand-dark/10">
-                        <img
-                          src={item.imageUrl}
-                          alt={item.title}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                          loading="lazy"
-                        />
-                      </div>
-                      {/* Overlay description on hover */}
-                      <div className="p-4 bg-brand-cream border-t border-brand-dark/5">
-                        <div className="flex justify-between items-start gap-1">
-                          <span className="text-[10px] uppercase font-mono font-bold tracking-wider text-brand-medium">
-                            {currentCategories.find(
-                              (c) => c.id === item.category,
-                            )?.label || item.category}
-                          </span>
-                          <span className="text-[10px] text-brand-dark/50 font-light font-mono">
-                            {item.date}
-                          </span>
-                        </div>
-                        <h5 className="font-sans font-semibold text-xs sm:text-sm text-brand-dark mt-1 line-clamp-1 group-hover:text-brand-medium transition-colors">
-                          {item.title}
-                        </h5>
-                        <p className="text-[11px] sm:text-xs text-brand-dark/60 font-light mt-1.5 line-clamp-1">
-                          {item.description}
-                        </p>
-                      </div>
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
-              </motion.div>
-            )}
 
-            {/* Disclaimer */}
-            <p className="text-[11px] sm:text-xs text-brand-dark/50 italic leading-relaxed text-center sm:text-left mt-2">
-              {phase === "phase1"
-                ? "*Todas as fotos apresentadas na Fase 1 são reais, retratando o andamento e conclusão do projeto."
-                : "*As imagens exibidas na Fase 2 são ilustrativas, representando o conceito de decoração e lazer do projeto."}
+              {/* Compact Controls Row (no heavy panel background) */}
+              <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleManualPrev}
+                    className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full border border-brand-dark/25 bg-brand-cream hover:bg-brand-dark hover:text-brand-cream text-brand-dark transition-colors active:scale-95"
+                    aria-label="Slide anterior"
+                    id="gallery-prev-btn"
+                  >
+                    <ChevronLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+
+                  <span
+                    className="text-xs sm:text-sm font-mono font-medium text-brand-dark/80 px-2 tabular-nums"
+                    aria-live="polite"
+                    id="gallery-counter"
+                  >
+                    {rangeLabel}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={handleManualNext}
+                    className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full border border-brand-dark/25 bg-brand-cream hover:bg-brand-dark hover:text-brand-cream text-brand-dark transition-colors active:scale-95"
+                    aria-label="Próximo slide"
+                    id="gallery-next-btn"
+                  >
+                    <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleToggleAutoplay}
+                    aria-pressed={userPaused}
+                    aria-label={
+                      userPaused
+                        ? "Reproduzir apresentação automática"
+                        : "Pausar apresentação automática"
+                    }
+                    className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full border border-brand-dark/25 bg-brand-cream hover:bg-brand-dark hover:text-brand-cream text-brand-dark transition-colors active:scale-95 ml-1"
+                    id="gallery-toggle-autoplay"
+                  >
+                    {userPaused ? (
+                      <Play size={16} strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <Pause size={16} strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+
+                <div className="flex items-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllGrid(true)}
+                    className="inline-flex items-center min-h-[44px] py-2 text-xs sm:text-sm font-semibold text-brand-dark hover:text-brand-medium underline decoration-brand-dark/35 underline-offset-4 hover:decoration-brand-medium transition-colors"
+                    id="gallery-view-all-btn"
+                  >
+                    Ver galeria completa
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div id="gallery-all-grid-container">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs sm:text-sm font-semibold text-brand-dark">
+                  Todas as {totalItems} mídias em ordem
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowAllGrid(false)}
+                  className="inline-flex items-center gap-1.5 min-h-[44px] py-2 text-xs sm:text-sm font-semibold text-brand-dark hover:text-brand-medium underline decoration-brand-dark/35 underline-offset-4 hover:decoration-brand-medium transition-colors"
+                  id="gallery-back-to-carousel-btn"
+                >
+                  <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Voltar ao carrossel</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" id="gallery-all-grid">
+                {COMBINED_GALLERY_ITEMS.map((item) => (
+                  <div key={item.id}>{renderMediaCard(item, false)}</div>
+                ))}
+              </div>
+
+              <div className="mt-6 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAllGrid(false);
+                    galleryRef.current?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 text-xs sm:text-sm font-semibold text-brand-dark hover:text-brand-medium underline decoration-brand-dark/35 underline-offset-4 hover:decoration-brand-medium transition-colors"
+                  id="gallery-back-to-carousel-bottom-btn"
+                >
+                  <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Voltar ao carrossel</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          <p className="text-xs text-brand-dark/70 italic leading-relaxed text-left mt-2">
+            Clique em qualquer cartão para ampliar a imagem, ler os detalhes ou assistir ao vídeo aéreo.
+          </p>
+        </motion.div>
+
+        {/* 2. LINHA DO TEMPO: Evolução da obra */}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: "some" }}
+          transition={{ duration: 0.35, ease: "easeOut" }}
+          className="mt-16 sm:mt-20 max-w-5xl mx-auto bg-brand-light/70 border border-brand-dark/10 rounded-3xl p-6 sm:p-10 shadow-sm scroll-mt-36"
+          id="evolucao-da-obra"
+        >
+          <h3 className="serif-title text-2xl sm:text-3xl text-brand-dark font-medium mb-6 flex items-center gap-2.5">
+            <Clock size={22} strokeWidth={1.75} aria-hidden="true" className="text-brand-medium shrink-0" />
+            Evolução da obra
+          </h3>
+
+          {/* Confirmed current details shown first */}
+          <div className="mb-8 p-4 sm:p-5 rounded-2xl bg-brand-cream border border-brand-dark/10 text-xs sm:text-sm text-brand-dark/85 font-normal leading-relaxed space-y-1.5">
+            <p>
+              <strong className="font-semibold text-brand-dark">Situação atual:</strong> Na cabana, falta principalmente a mobília.
+            </p>
+            <p>
+              O deck de madeira da frente e o muro de separação dos acessos estão em execução.
             </p>
           </div>
-        </div>
+
+          {/* Milestones list */}
+          <div className="space-y-6">
+            {MILESTONES.map((milestone, idx) => {
+              const isCompleted = milestone.status === "completed";
+              const isInProgress = milestone.status === "in-progress";
+
+              return (
+                <div
+                  key={milestone.id}
+                  className="relative pl-8 flex flex-col group"
+                  id={`milestone-${milestone.id}`}
+                >
+                  {/* Vertical Connecting Line */}
+                  {idx < MILESTONES.length - 1 && (
+                    <div className="absolute left-3 top-6 bottom-[-24px] w-[1.5px] bg-brand-dark/15" aria-hidden="true"></div>
+                  )}
+
+                  {/* Milestone Status Marker */}
+                  <div className="absolute left-0 top-1" aria-hidden="true">
+                    {isCompleted ? (
+                      <CheckCircle2
+                        size={21}
+                        strokeWidth={1.75}
+                        className="text-brand-dark bg-brand-cream rounded-full"
+                      />
+                    ) : isInProgress ? (
+                      <span className="relative flex h-[21px] w-[21px] items-center justify-center">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-medium/30 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-3 w-3 bg-brand-medium"></span>
+                      </span>
+                    ) : (
+                      <Circle
+                        size={21}
+                        strokeWidth={1.75}
+                        className="text-brand-dark/30 bg-brand-cream rounded-full"
+                      />
+                    )}
+                  </div>
+
+                  {/* Content */}
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4
+                        className={`font-sans font-semibold text-sm sm:text-base ${
+                          isCompleted
+                            ? "text-brand-dark"
+                            : isInProgress
+                              ? "text-brand-medium"
+                              : "text-brand-dark/70"
+                        }`}
+                      >
+                        {milestone.title}
+                      </h4>
+                      <span
+                        className={`shrink-0 text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full ${
+                          isCompleted
+                            ? "bg-brand-dark/10 text-brand-dark"
+                            : isInProgress
+                              ? "bg-brand-medium/15 text-brand-medium"
+                              : "bg-brand-dark/5 text-brand-dark/65"
+                        }`}
+                      >
+                        {milestone.statusLabel}
+                      </span>
+                    </div>
+
+                    <p
+                      className={`text-xs sm:text-sm font-normal mt-1.5 leading-relaxed ${
+                        isCompleted
+                          ? "text-brand-dark/75"
+                          : isInProgress
+                            ? "text-brand-dark/85"
+                            : "text-brand-dark/65"
+                      }`}
+                    >
+                      {milestone.description}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </motion.div>
       </div>
 
       {/* PHOTO / VIDEO LIGHTBOX MODAL */}
@@ -463,45 +561,34 @@ export const ProjectDetails: React.FC<ProjectDetailsProps> = ({ phase }) => {
             id="gallery-lightbox"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
+              exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.2 }}
-              className="bg-brand-cream text-brand-dark rounded-3xl max-w-4xl w-full max-h-[85dvh] md:max-h-[90vh] overflow-y-auto md:overflow-hidden shadow-2xl relative my-auto flex flex-col"
+              className="bg-brand-cream text-brand-ink rounded-3xl max-w-4xl w-full max-h-[85dvh] md:max-h-[90vh] overflow-y-auto md:overflow-hidden shadow-2xl relative my-auto flex flex-col"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Botão de Fechar Fixo (Sempre visível acima de fotos/vídeos) */}
+              {/* Botão de Fechar Fixo */}
               <button
+                type="button"
                 onClick={() => setSelectedPhoto(null)}
-                className="absolute top-3 right-3 bg-brand-dark/80 hover:bg-brand-dark text-brand-cream p-2.5 rounded-full transition-all focus:outline-none z-30 shadow-md active:scale-95"
-                aria-label="Fechar"
+                className="absolute top-3 right-3 bg-brand-dark/85 hover:bg-brand-dark text-brand-cream p-2.5 rounded-full transition-all z-30 shadow-md active:scale-95"
+                aria-label="Fechar visualização"
+                id="lightbox-close-btn"
               >
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2.5}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
+                <X size={20} strokeWidth={2} aria-hidden="true" />
               </button>
 
               {(() => {
                 const isProjectBlueprint =
                   selectedPhoto.id === "g1" ||
-                  selectedPhoto.imageUrl.includes("projeto-sem-metragem") ||
-                  selectedPhoto.title.toLowerCase().includes("projeto");
+                  selectedPhoto.mediaType === "Imagem do projeto";
 
                 return (
                   <div className="grid grid-cols-1 md:grid-cols-12 w-full h-full">
-                    {/* Media panel (Foto ou Vídeo) */}
+                    {/* Media panel (Foto ou Vídeo — player só carrega ao abrir) */}
                     <div
-                      className={`md:col-span-8 flex items-center justify-center overflow-hidden bg-brand-dark/20 relative ${
+                      className={`md:col-span-8 flex items-center justify-center overflow-hidden bg-[var(--color-brand-frame)] relative ${
                         isProjectBlueprint ? "bg-white max-md:p-4" : ""
                       } ${
                         selectedPhoto.videoUrl
@@ -522,13 +609,8 @@ export const ProjectDetails: React.FC<ProjectDetailsProps> = ({ phase }) => {
                       ) : (
                         <img
                           src={selectedPhoto.imageUrl}
-                          alt={selectedPhoto.title}
-                          referrerPolicy="no-referrer"
-                          className={`w-full h-full ${
-                            isProjectBlueprint
-                              ? "object-contain md:object-cover"
-                              : "object-cover"
-                          }`}
+                          alt={selectedPhoto.alt}
+                          className="w-full h-full object-contain"
                         />
                       )}
                     </div>
@@ -536,26 +618,19 @@ export const ProjectDetails: React.FC<ProjectDetailsProps> = ({ phase }) => {
                     {/* Details panel */}
                     <div className="md:col-span-4 p-5 sm:p-8 flex flex-col justify-between bg-brand-cream min-h-fit md:h-[70vh]">
                       <div>
-                        <span className="text-[10px] sm:text-xs uppercase font-mono font-bold tracking-widest text-brand-medium block mb-2">
-                          Categoria:{" "}
-                          {currentCategories.find(
-                            (c) => c.id === selectedPhoto.category,
-                          )?.label || selectedPhoto.category}
+                        <span className="text-xs font-semibold text-brand-medium block mb-2">
+                          {selectedPhoto.mediaType} · {selectedPhoto.subject}
                         </span>
                         <h4 className="serif-title text-lg sm:text-2xl text-brand-dark font-medium leading-tight mb-3">
                           {selectedPhoto.title}
                         </h4>
-                        <p className="text-brand-dark/75 text-xs sm:text-sm font-light leading-relaxed">
+                        <p className="text-brand-dark/80 text-xs sm:text-sm font-normal leading-relaxed">
                           {selectedPhoto.description}
                         </p>
                       </div>
 
-                      <div className="pt-4 mt-4 border-t border-brand-dark/10 flex items-center justify-between text-xs text-brand-dark/60 font-mono">
-                        <span>
-                          {phase === "phase1"
-                            ? "Acompanhamento Técnico"
-                            : "Registro de Experiência"}
-                        </span>
+                      <div className="pt-4 mt-4 border-t border-brand-dark/10 flex items-center justify-between text-xs text-brand-dark/70 font-mono">
+                        <span>{selectedPhoto.subject}</span>
                         <span>{selectedPhoto.date}</span>
                       </div>
                     </div>

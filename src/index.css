@@ -4,38 +4,66 @@
 @theme {
   --font-serif: 'Lora', Georgia, serif;
   --font-sans: 'Inter', system-ui, sans-serif;
-  --color-brand-dark: #2a4128;
+  --color-brand-dark: #2A4128;
   --color-brand-medium: #486144;
-  --color-brand-light: #F0F2F0;
-  --color-brand-cream: #FAFAFA;
+  --color-brand-frame: #1B261B;
+  --color-brand-light: #ECE9DF;
+  --color-brand-cream: #F7F5EF;
+  --color-brand-ink: #1A2A18;
+  --color-accent-whatsapp: #25D366;
+  --color-accent-maps: #4285F4;
+  --color-accent-waze: #33CCFF;
 }
 
-/* Trava global do engine de renderização para forçar modo claro */
 :root {
   color-scheme: light only;
+  --brand-dark: #2A4128;
+  --brand-medium: #486144;
+  --brand-light: #ECE9DF;
+  --brand-cream: #F7F5EF;
+  --brand-ink: #1A2A18;
 }
 
-/* Custom styles for smooth scrolling and clean layouts */
 html {
   scroll-behavior: smooth;
-  background-color: #FAFAFA;
+  background-color: var(--brand-cream);
   color-scheme: light only;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {
   font-family: var(--font-sans);
-  color: #1a2a18;
-  background-color: #FAFAFA;
+  color: var(--brand-ink);
+  background-color: var(--brand-cream);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Impede que navegadores móveis apliquem filtros de inversão de cor em fotos ou ícones, mantendo filtros intencionais */
-img:not([class*="brightness"]):not([class*="invert"]):not([class*="filter"]), 
-svg:not([class*="brightness"]):not([class*="invert"]):not([class*="filter"]), 
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--brand-dark);
+  outline-offset: 2px;
+}
+
+footer a:focus-visible,
+footer button:focus-visible,
+#hero a:focus-visible,
+#map-dashboard-box a:focus-visible,
+#map-dashboard-box button:focus-visible {
+  outline-color: var(--brand-cream);
+}
+
+/* Impede que navegadores móveis apliquem filtros de inversão de cor em fotos ou ícones */
+img:not([class*="brightness"]):not([class*="invert"]):not([class*="filter"]),
+svg:not([class*="brightness"]):not([class*="invert"]):not([class*="filter"]),
 picture {
   filter: none;
 }
 
-/* Base custom classes to make it easier to maintain styles */
 .serif-title {
   font-family: var(--font-serif);
 }

@@ -1,34 +1,34 @@
-export type Phase = 'phase1' | 'phase2';
+export type MediaType =
+  | 'Foto recente'
+  | 'Foto da obra'
+  | 'Imagem do projeto'
+  | 'Vídeo';
 
 export interface GalleryItem {
   id: string;
   title: string;
+  mediaType: MediaType;
+  subject: string;
   category: string;
   imageUrl: string;
   videoUrl?: string;
+  fit?: 'cover' | 'contain';
+  alt: string;
   description: string;
   date: string;
-}
-
-export interface AmenityItem {
-  id: string;
-  title: string;
-  description: string;
-  iconName: 'jacuzzi' | 'bed' | 'kitchen' | 'wifi' | 'fire' | 'pet' | 'compass';
 }
 
 export interface FaqItem {
   id: string;
   question: string;
   answer: string;
-  phase: 'both' | 'phase1' | 'phase2';
 }
 
 export interface Milestone {
   id: string;
   title: string;
   status: 'completed' | 'in-progress' | 'pending';
-  percentage: number;
+  statusLabel: string;
   description: string;
 }
 
@@ -38,5 +38,3 @@ export interface Attraction {
   description: string;
   type: 'historical' | 'nature' | 'practical';
 }
-
-
