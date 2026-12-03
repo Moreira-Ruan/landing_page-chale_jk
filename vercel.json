@@ -1,7 +1,15 @@
 {
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/privacidade",
+      "destination": "/privacidade/index.html"
+    },
+    {
+      "source": "/privacidade/",
+      "destination": "/privacidade/index.html"
+    },
+    {
+      "source": "/((?!assets/|videos/|privacidade(?:/|$)|robots\\.txt$|sitemap\\.xml$|favicon\\.png$|background\\.webp$).*)",
       "destination": "/index.html"
     }
   ]

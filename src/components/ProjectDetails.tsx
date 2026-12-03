@@ -286,8 +286,8 @@ export const ProjectDetails: React.FC = () => {
       id="por-dentro-do-projeto"
     >
       <div className="max-w-7xl mx-auto">
-        {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-14">
+        {/* Section Header: Conheça o Chalé JK (antes da galeria) */}
+        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-14" id="conheca-o-chale-jk">
           <span className="text-brand-medium font-semibold text-xs tracking-widest uppercase block mb-3 font-sans">
             Obra na reta final
           </span>
@@ -295,10 +295,10 @@ export const ProjectDetails: React.FC = () => {
             className="serif-title text-3xl sm:text-4xl text-brand-dark font-medium tracking-tight"
             id="project-details-heading"
           >
-            Por dentro do projeto da cabana
+            Conheça o Chalé JK
           </h2>
           <p className="text-brand-dark/80 font-normal mt-4 text-sm sm:text-base leading-relaxed">
-            Confira as fotos recentes do chalé, os registros anteriores da construção e o desenho do projeto arquitetônico.
+            O Chalé JK fica a cerca de 5 minutos de carro do Centro Histórico de Pirenópolis, em um terreno cercado pela mata nativa. A fachada envidraçada abre a vista da cabana para o verde. A obra está na reta final, e você já pode conhecer o espaço pelas fotos e acompanhar as novidades sobre a abertura.
           </p>
         </div>
 

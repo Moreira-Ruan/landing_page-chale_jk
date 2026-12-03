@@ -15,6 +15,21 @@ const normalizePath = (path: string): string => {
   return cleaned || '/';
 };
 
+const ROUTE_META = {
+  home: {
+    title: 'Chalé JK | Chalé perto do Centro Histórico de Pirenópolis',
+    description:
+      'Conheça o Chalé JK, cercado pela mata nativa e a cerca de 5 minutos de carro do Centro Histórico de Pirenópolis. Veja as fotos e acompanhe a abertura das reservas.',
+    canonical: 'https://www.chalejkpiri.com.br/',
+  },
+  privacidade: {
+    title: 'Política de Privacidade | Chalé JK Pirenópolis',
+    description:
+      'Política de Privacidade do site institucional do Chalé JK em Pirenópolis, Goiás, com informações sobre hospedagem, métricas e atendimento.',
+    canonical: 'https://www.chalejkpiri.com.br/privacidade',
+  },
+};
+
 export default function App() {
   const [pathname, setPathname] = useState<string>(() =>
     typeof window !== 'undefined' ? normalizePath(window.location.pathname) : '/',
@@ -27,6 +42,21 @@ export default function App() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  useEffect(() => {
+    const meta = pathname === '/privacidade' ? ROUTE_META.privacidade : ROUTE_META.home;
+    document.title = meta.title;
+
+    const descEl = document.querySelector('meta[name="description"]');
+    if (descEl) {
+      descEl.setAttribute('content', meta.description);
+    }
+
+    const canonicalEl = document.querySelector('link[rel="canonical"]');
+    if (canonicalEl) {
+      canonicalEl.setAttribute('href', meta.canonical);
+    }
+  }, [pathname]);
 
   const navigateTo = useCallback((targetPath: string, hash?: string) => {
     const normalized = normalizePath(targetPath);

@@ -68,13 +68,29 @@ Ordem na galeria única: **1–7** (`CHALE_HOJE_ITEMS`, fotos recentes de outubr
 - **Galeria (`ProjectDetails.tsx`, `index.css`):** largura ampliada para `max-w-7xl` alinhada à seção de Localização; carrossel contínuo com **Embla Carousel** (`embla-carousel-react`, `loop: true`, `align: "start"`, `slidesToScroll: 1`, `duration: 28` ou `0` em `prefers-reduced-motion`), mantendo todos os 24 slides montados com chaves estáveis. Exibe **3 cards no desktop** (`lg:flex-[0_0_33.3333%]`), **2 no tablet** (`sm:flex-[0_0_50%]`) e **1 card com prévia do próximo no celular** (`flex-[0_0_84%]`). Um único temporizador ligado à API do Embla avança 1 card a cada `6s` (`10s` após navegação manual ou arraste), pausando durante o arraste (`pointerDown`), fora da tela (`IntersectionObserver`), em aba inativa (`visibilitychange`), com visualizador ou grade abertos e em pausa explícita; proteção contra clique acidental após arraste (`wasDraggedRef`). Controles compactos sem painel abaixo dos cards: setas e pausa/reproduzir por ícone (`min-h-[44px] min-w-[44px]`), contador discreto (`1–3 de 24`) e link **“Ver galeria completa”** à direita no desktop (e em linha própria no celular), abrindo a grade na mesma seção com **“Voltar ao carrossel”** preservando `startIndex: currentIndex`.
 - **Localização (`LocationSection.tsx`, `Header.tsx`):** título alterado de “A Localização Perfeita” para **“Perto do Centro Histórico de Pirenópolis”**; aba “Atração Ativa” substituída por **“Pontos de interesse”** antes de qualquer seleção e pelo nome da atração selecionada após o clique, preservando os links de rota (Google Maps, Waze GPS e Ver rotas).
 
+## Rodada de SEO (Metadados, Conteúdo Visível, URLs e Rastreamento)
+- **URL canônica e imagem de compartilhamento confirmadas em produção:**
+  - `https://chalejkpiri.com.br/` redireciona (`308`) para `https://www.chalejkpiri.com.br/` (`200`), confirmada como URL canônica da home.
+  - `https://www.chalejkpiri.com.br/background.webp` está acessível publicamente (`200`, `image/webp`) com dimensões reais de `1600×1200` (atualizadas em `og:image:width` e `og:image:height` no `index.html`, substituindo o `1200×630` incorreto anterior).
+- **Metadados da home (`index.html`) e de `/privacidade` (`privacidade/index.html`, `vite.config.ts`, `App.tsx`):**
+  - Home com `<title>Chalé JK | Chalé perto do Centro Histórico de Pirenópolis</title>`, meta description, Open Graph e Twitter alinhados e `<link rel="canonical" href="https://www.chalejkpiri.com.br/" />`.
+  - Entrada multi-página `privacidade/index.html` configurada em `vite.config.ts` (`build.rollupOptions.input`) para que `/privacidade` sirva HTML inicial próprio com `<title>Política de Privacidade | Chalé JK Pirenópolis</title>`, descrição própria e `<link rel="canonical" href="https://www.chalejkpiri.com.br/privacidade" />`, sem herdar a canônica da home; `App.tsx` também sincroniza título, descrição e canônica durante a navegação SPA.
+- **Conteúdo visível (`ProjectDetails.tsx`):** incluído antes da galeria o bloco com H2 **“Conheça o Chalé JK”** e o texto destacando os ~5 minutos de carro do Centro Histórico de Pirenópolis, o terreno cercado pela mata nativa, a fachada envidraçada e o estágio de obra na reta final, preservando a hero atual e o carrossel/galeria completa.
+- **Rastreamento e hospedagem (`public/sitemap.xml`, `public/robots.txt`, `vercel.json`):**
+  - `public/sitemap.xml` limpo com as duas URLs canônicas válidas (`/` e `/privacidade`, `lastmod` `2026-12-03`).
+  - `public/robots.txt` criado apontando para `https://www.chalejkpiri.com.br/sitemap.xml`.
+  - `vercel.json` atualizado com rewrites específicos para `/privacidade` e exclusão explícita de `/robots.txt`, `/sitemap.xml`, `/assets/`, `/videos/`, `/favicon.png` e `/background.webp` no fallback SPA.
+
 ## Verificações Realizadas
-- **Auditoria visual dos 24 slides:** todos os arquivos de `CHALE_HOJE_ITEMS` (`7` itens) e `GALLERY_ITEMS` (`17` itens) foram inspecionados visualmente, corrigindo títulos, categorias, descrições e `alt` (incluindo `quarto.webp`, `banheiro.webp`, `cozinha.webp`, `sala.webp`, `paisagem*.webp` como fotos reais da obra e `fundacao2.webp`/`fundacao3.webp` com legendas fiéis às cenas).
+- **Auditoria visual dos 24 slides:** todos os arquivos de `CHALE_HOJE_ITEMS` (`7` itens) e `GALLERY_ITEMS` (`17` itens) foram inspecionados visualmente, corrigindo títulos, categorias, descrições e `alt`.
 - **Auditoria de cookies/armazenamento/terceiros:** conferida em `src/`, `index.html` e `dist/index.html` após o build de produção.
+- **Redirecionamento e imagem em produção (`curl`):** `https://chalejkpiri.com.br/` → `308` → `https://www.chalejkpiri.com.br/` (`200`) e `https://www.chalejkpiri.com.br/background.webp` (`200`, `1600×1200`).
+- **HTML inicial e arquivos estáticos no build (`dist/`):** conferidos `dist/index.html`, `dist/privacidade/index.html`, `dist/robots.txt` e `dist/sitemap.xml`.
 - `npm run lint` (`tsc --noEmit`): **Passou** (código de saída `0`).
 - `npm run build` (`vite build`): **Passou** (bundle gerado em `dist/` sem erros).
-- **Validação interativa no navegador (`localhost`, `1440 px`, `768 px`, `393 px` e `430 px`):** **Pendente** neste ambiente porque o Google Chrome não estava com a depuração remota habilitada (`chrome://inspect/#remote-debugging`).
+- **Validação interativa no navegador (`localhost`):** **Pendente** neste ambiente porque o Google Chrome não estava com a depuração remota habilitada (`chrome://inspect/#remote-debugging`).
 
-## Pendências para Validação no Navegador e Publicação
-- Validar a `1440 px`, `768 px`, `393 px` e `430 px` no `localhost`: arraste nos dois sentidos, cliques rápidos, sequência de avanços automáticos (`6s`/`10s`), retorno do último slide ao primeiro e da primeira posição à última sem flash/salto de altura, proteção contra abertura acidental após arraste, abertura/fechamento de “Ver galeria completa” preservando a posição, reprodução do drone e registro em vídeo curto se disponível.
+## Pendências que Dependem do Deploy e Validação no Navegador
+- **Dependentes do deploy na Vercel:** confirmar em produção após publicar que `https://www.chalejkpiri.com.br/privacidade` (abertura direta e recarregamento), `https://www.chalejkpiri.com.br/robots.txt` e `https://www.chalejkpiri.com.br/sitemap.xml` respondem com os respectivos conteúdos esperados (e sem devolver o HTML da home).
+- **Validação no navegador (`localhost` ou produção):** conferir visualmente o bloco “Conheça o Chalé JK”, a galeria, `/privacidade` e os comportamentos interativos do carrossel e drone.
 - Aprovação para `git commit`, `git push` e deploy.
