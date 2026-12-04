@@ -18,8 +18,8 @@ import { GalleryItem } from "../types";
 const AUTO_INTERVAL_MS = 6000;
 const MANUAL_RESUME_DELAY_MS = 10000;
 
-// Fotos horizontais 4:3/16:9 que preenchem a moldura sem perder assunto
-const HORIZONTAL_COVER_IDS = new Set(["ch1", "g4", "g11", "g12", "g13"]);
+// Todas as 22 mídias atuais da galeria são 4:3 ou 16:9; apenas o corte arquitetônico usa contain
+const CONTAIN_FRAME_IDS = new Set(["g1"]);
 
 // Ordem dos grupos na galeria única:
 // 1. 7 fotos recentes (Outubro 2026), começando pela fachada iluminada
@@ -69,16 +69,22 @@ export const ProjectDetails: React.FC = () => {
   );
 
   const galleryRef = useRef<HTMLDivElement | null>(null);
+  const initialIndexRef = useRef<number>(currentIndex);
   const isDraggingRef = useRef<boolean>(false);
   const wasDraggedRef = useRef<boolean>(false);
   const totalItems = COMBINED_GALLERY_ITEMS.length;
+
+  // Atualiza índice inicial apenas quando a grade é aberta/fechada para evitar re-inicialização durante o arraste
+  if (showAllGrid) {
+    initialIndexRef.current = currentIndex;
+  }
 
   const [emblaRef, emblaApi] = useEmblaCarousel({
     loop: true,
     align: "start",
     slidesToScroll: 1,
-    startIndex: currentIndex,
-    duration: shouldReduceMotion ? 0 : 28,
+    startIndex: initialIndexRef.current,
+    duration: shouldReduceMotion ? 0 : 26,
   });
 
   // Responsive card count for counter display
@@ -102,7 +108,6 @@ export const ProjectDetails: React.FC = () => {
       isDraggingRef.current = true;
       wasDraggedRef.current = false;
       setIsDragging(true);
-      setNextDelayMs(MANUAL_RESUME_DELAY_MS);
     };
 
     const onScroll = () => {
@@ -111,24 +116,26 @@ export const ProjectDetails: React.FC = () => {
       }
     };
 
-    const onPointerUpOrSettle = () => {
+    const onPointerUp = () => {
       isDraggingRef.current = false;
       setIsDragging(false);
+      setNextDelayMs(MANUAL_RESUME_DELAY_MS);
+      window.setTimeout(() => {
+        wasDraggedRef.current = false;
+      }, 80);
     };
 
     onSelect();
     emblaApi.on("select", onSelect);
     emblaApi.on("pointerDown", onPointerDown);
     emblaApi.on("scroll", onScroll);
-    emblaApi.on("pointerUp", onPointerUpOrSettle);
-    emblaApi.on("settle", onPointerUpOrSettle);
+    emblaApi.on("pointerUp", onPointerUp);
 
     return () => {
       emblaApi.off("select", onSelect);
       emblaApi.off("pointerDown", onPointerDown);
       emblaApi.off("scroll", onScroll);
-      emblaApi.off("pointerUp", onPointerUpOrSettle);
-      emblaApi.off("settle", onPointerUpOrSettle);
+      emblaApi.off("pointerUp", onPointerUp);
     };
   }, [emblaApi]);
 
@@ -230,14 +237,14 @@ export const ProjectDetails: React.FC = () => {
       : `${rangeStart}–${rangeEnd} de ${totalItems}`;
 
   const renderMediaCard = (item: GalleryItem, fromCarousel: boolean) => {
-    const useCover = HORIZONTAL_COVER_IDS.has(item.id);
+    const useContain = CONTAIN_FRAME_IDS.has(item.id);
     const isProjectBlueprint = item.mediaType === "Imagem do projeto";
 
     return (
       <button
         type="button"
         onClick={() => handleCardOpen(item, fromCarousel)}
-        className="w-full text-left rounded-2xl overflow-hidden bg-brand-cream border border-brand-dark/15 hover:border-brand-medium hover:shadow-md transition-all duration-200 active:scale-[0.99] flex flex-col group cursor-pointer h-full select-none"
+        className="w-full text-left rounded-2xl overflow-hidden bg-brand-cream border border-brand-dark/15 hover:border-brand-medium hover:shadow-md transition-[border-color,box-shadow] duration-200 flex flex-col group cursor-pointer h-full select-none"
         id={fromCarousel ? `gallery-card-${item.id}` : `gallery-grid-card-${item.id}`}
       >
         {/* Frame with reserved 4:3 aspect ratio */}
@@ -252,7 +259,7 @@ export const ProjectDetails: React.FC = () => {
             loading={fromCarousel ? "eager" : "lazy"}
             draggable={false}
             className={`w-full h-full ${
-              useCover ? "object-cover" : "object-contain"
+              useContain ? "object-contain" : "object-cover"
             } group-hover:scale-[1.02] transition-transform duration-500 ease-out`}
           />
 
@@ -322,12 +329,12 @@ export const ProjectDetails: React.FC = () => {
                 aria-roledescription="carrossel"
                 aria-label="Galeria de fotos e registros da obra do Chalé JK"
               >
-                {/* Continuous Horizontal Track: all 24 slides mounted with stable keys */}
+                {/* Continuous Horizontal Track: 1 card (100%) on mobile, 2 on tablet, 3 on desktop */}
                 <div className="flex -ml-4 touch-pan-y">
                   {COMBINED_GALLERY_ITEMS.map((item) => (
                     <div
                       key={item.id}
-                      className="pl-4 flex-[0_0_84%] sm:flex-[0_0_50%] lg:flex-[0_0_33.3333%] min-w-0"
+                      className="pl-4 flex-[0_0_100%] sm:flex-[0_0_50%] lg:flex-[0_0_33.3333%] min-w-0"
                     >
                       {renderMediaCard(item, true)}
                     </div>

@@ -1,31 +1,29 @@
 import { GalleryItem, FaqItem, Milestone, Attraction } from './types';
 
-const backgroundWebp = new URL('./assets/background.webp', import.meta.url).href;
-const fachadaFrontalImg = new URL('./assets/chale-jk-2026-10-fachada-frontal.jpg', import.meta.url).href;
-const fachadaAnguloImg = new URL('./assets/chale-jk-2026-10-fachada-angulo.jpg', import.meta.url).href;
-const salaPedraImg = new URL('./assets/chale-jk-2026-10-sala-pedra.jpg', import.meta.url).href;
-const mezaninoAmploImg = new URL('./assets/chale-jk-2026-10-mezanino-amplo.jpg', import.meta.url).href;
-const mezaninoEscadaImg = new URL('./assets/chale-jk-2026-10-mezanino-escada.jpg', import.meta.url).href;
-const cozinhaIlhaWebp = new URL('./assets/chale-jk-obra-2026-10-11-07.webp', import.meta.url).href;
-const ilhaDetalheImg = new URL('./assets/chale-jk-2026-10-ilha-detalhe.jpg', import.meta.url).href;
+const backgroundWebp = '/background.webp';
+const fachadaFrontalImg = new URL('./assets/galeria-fachada-frontal.webp', import.meta.url).href;
+const fachadaAnguloImg = new URL('./assets/galeria-fachada-lateral-noturna-ajustar.webp', import.meta.url).href;
+const salaPedraImg = new URL('./assets/galeria-sala-parede-pedra-ajustar.webp', import.meta.url).href;
+const mezaninoEscadaImg = new URL('./assets/galeria-mezanino-vista-interna-ajustar.webp', import.meta.url).href;
+const cozinhaIlhaWebp = new URL('./assets/galeria-cozinha-ilha-iluminada-ajustar.webp', import.meta.url).href;
 
-const projetoSemMetragemWebp = new URL('./assets/projeto-sem-metragem.webp', import.meta.url).href;
-const quartoWebp = new URL('./assets/quarto.webp', import.meta.url).href;
-const estruturaWebp = new URL('./assets/estrutura.webp', import.meta.url).href;
-const fundacaoWebp = new URL('./assets/fundacao.webp', import.meta.url).href;
-const banheiroWebp = new URL('./assets/banheiro.webp', import.meta.url).href;
-const cozinhaWebp = new URL('./assets/cozinha.webp', import.meta.url).href;
-const salaWebp = new URL('./assets/sala.webp', import.meta.url).href;
-const paisagemWebp = new URL('./assets/paisagem.webp', import.meta.url).href;
-const paisagem2Webp = new URL('./assets/paisagem2.webp', import.meta.url).href;
-const paisagem3Webp = new URL('./assets/paisagem3.webp', import.meta.url).href;
-const fundacao2Webp = new URL('./assets/fundacao2.webp', import.meta.url).href;
-const fundacao3Webp = new URL('./assets/fundacao3.webp', import.meta.url).href;
-const fundacao4Webp = new URL('./assets/fundacao4.webp', import.meta.url).href;
-const estrutura2Webp = new URL('./assets/estrutura2.webp', import.meta.url).href;
-const estrutura3Webp = new URL('./assets/estrutura3.webp', import.meta.url).href;
-const paisagem4Webp = new URL('./assets/paisagem4.webp', import.meta.url).href;
-const thumbnailDroneWebp = new URL('./assets/thumbnail-drone.webp', import.meta.url).href;
+const projetoSemMetragemWebp = new URL('./assets/galeria-corte-arquitetonico-ajustar.webp', import.meta.url).href;
+const quartoWebp = new URL('./assets/galeria-mezanino-acabamento-ajustar.webp', import.meta.url).href;
+const estruturaWebp = new URL('./assets/galeria-estrutura-triangular-ajustar.webp', import.meta.url).href;
+const fundacaoWebp = new URL('./assets/galeria-alvenaria-embasamento.webp', import.meta.url).href;
+const banheiroWebp = new URL('./assets/galeria-banheiro-revestimento.webp', import.meta.url).href;
+const cozinhaWebp = new URL('./assets/galeria-cozinha-base-ilha-ajustar.webp', import.meta.url).href;
+const salaWebp = new URL('./assets/galeria-sala-em-obra-ajustar.webp', import.meta.url).href;
+const paisagemWebp = new URL('./assets/galeria-vista-terraco-ajustar.webp', import.meta.url).href;
+const paisagem2Webp = new URL('./assets/galeria-fachada-sem-vidros-ajustar.webp', import.meta.url).href;
+const paisagem3Webp = new URL('./assets/galeria-vista-gramado.webp', import.meta.url).href;
+const fundacao2Webp = new URL('./assets/galeria-marcacao-terreno.webp', import.meta.url).href;
+const fundacao3Webp = new URL('./assets/galeria-alvenaria-ferragens.webp', import.meta.url).href;
+const fundacao4Webp = new URL('./assets/galeria-vigas-baldrame.webp', import.meta.url).href;
+const estrutura2Webp = new URL('./assets/galeria-porticos-por-do-sol-ajustar.webp', import.meta.url).href;
+const estrutura3Webp = new URL('./assets/galeria-estrutura-triangular-anoitecer-ajustar.webp', import.meta.url).href;
+const paisagem4Webp = new URL('./assets/galeria-lateral-cobertura.webp', import.meta.url).href;
+const thumbnailDroneWebp = new URL('./assets/galeria-drone-por-do-sol-ajustar.webp', import.meta.url).href;
 
 export { backgroundWebp };
 
@@ -133,35 +131,24 @@ export const CHALE_HOJE_ITEMS: GalleryItem[] = [
   },
   {
     id: "ch3",
-    title: "Sala com pé-direito duplo e parede em pedra",
+    title: "Sala com parede de pedra e luminária em anéis",
     mediaType: "Foto recente",
     subject: "Sala",
     category: "sala",
     imageUrl: salaPedraImg,
-    alt: "Interior da sala com pé-direito duplo, parede revestida em pedra, forro amadeirado e pendente em anéis.",
-    description: "Sala com pé-direito duplo, parede revestida em pedra, forro amadeirado e luminária em anéis.",
-    date: "Outubro 2026"
-  },
-  {
-    id: "ch4",
-    title: "Fechamento em vidro e mezanino",
-    mediaType: "Foto recente",
-    subject: "Mezanino",
-    category: "mezanino",
-    imageUrl: mezaninoAmploImg,
-    alt: "Enquadramento interno da fachada envidraçada triangular, escada metálica e guarda-corpo do mezanino.",
-    description: "Vista interna da fachada triangular em vidro, com escada metálica e guarda-corpo do mezanino.",
+    alt: "Interior da sala com parede revestida em pedra, forro amadeirado e pendente em anéis.",
+    description: "Sala com parede revestida em pedra, forro amadeirado e luminária em anéis.",
     date: "Outubro 2026"
   },
   {
     id: "ch5",
-    title: "Escada metálica e cobertura A-frame",
+    title: "Vista interna a partir do mezanino",
     mediaType: "Foto recente",
     subject: "Mezanino",
     category: "mezanino",
     imageUrl: mezaninoEscadaImg,
-    alt: "Escada metálica sob a cobertura inclinada em formato A-frame com forro amadeirado e luminária.",
-    description: "Escada metálica de acesso ao mezanino sob a cobertura inclinada com forro amadeirado.",
+    alt: "Guarda-corpo metálico, forro amadeirado e luminária vistos do mezanino.",
+    description: "Vista do mezanino para a fachada envidraçada, sob o forro amadeirado.",
     date: "Outubro 2026"
   },
   {
@@ -175,17 +162,6 @@ export const CHALE_HOJE_ITEMS: GalleryItem[] = [
     description: "Cozinha com ilha central em pedra 3D, fita de LED sob o tampo escuro e bancada ao fundo.",
     date: "Outubro 2026"
   },
-  {
-    id: "ch7",
-    title: "Detalhe da ilha em pedra 3D",
-    mediaType: "Foto recente",
-    subject: "Cozinha",
-    category: "cozinha",
-    imageUrl: ilhaDetalheImg,
-    alt: "Vista aproximada da ilha em pedra 3D com iluminação inferior, tampo escuro e parede amadeirada.",
-    description: "Enquadramento aproximado da ilha revestida em pedra 3D com iluminação inferior e tampo escuro.",
-    date: "Outubro 2026"
-  }
 ];
 
 export const GALLERY_ITEMS: GalleryItem[] = [
@@ -257,13 +233,13 @@ export const GALLERY_ITEMS: GalleryItem[] = [
   },
   {
     id: "g15",
-    title: "Estrutura interna com escada e mezanino",
+    title: "Estrutura triangular ao anoitecer",
     mediaType: "Foto da obra",
     subject: "Estrutura",
     category: "structure",
     imageUrl: estrutura3Webp,
-    alt: "Armação metálica do A-frame ao anoitecer mostrando o guarda-corpo do mezanino e a escada já instalados.",
-    description: "Registro noturno da armação metálica com a escada e o guarda-corpo do mezanino instalados.",
+    alt: "Pórticos metálicos triangulares em silhueta contra o céu ao anoitecer.",
+    description: "Armação metálica da cabana vista de frente, antes da instalação da cobertura.",
     date: "Registro anterior"
   },
   {
@@ -362,7 +338,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     category: "drone",
     imageUrl: thumbnailDroneWebp,
     videoUrl: "/videos/drone.mp4",
-    alt: "Vista aérea ao pôr do sol sobre a vegetação e os morros, com o telhado do chalé no canto inferior esquerdo.",
+    alt: "Vista aérea ao pôr do sol sobre a vegetação e os morros do Cerrado ao redor do terreno.",
     description: "Registro aéreo da obra e da paisagem do entorno gravado por drone.",
     date: "Registro anterior"
   },
