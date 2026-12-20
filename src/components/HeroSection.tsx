@@ -1,159 +1,129 @@
 import React from 'react';
-import { motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, Compass, HardHat, MessageCircle } from 'lucide-react';
-import { CHALE_INFO, backgroundWebp } from '../data';
+import { CalendarDays, MessageCircle, ArrowDown } from 'lucide-react';
+import { EFFECTIVE_FEATURES } from '../config/features';
+import { HERO_BACKGROUND_URL, HERO_MOBILE_SOURCES } from '../data/gallery';
+import { buildWhatsAppUrl } from '../utils/whatsapp';
 
 export const HeroSection: React.FC = () => {
-  const shouldReduceMotion = useReducedMotion();
-  const hasProgress = typeof CHALE_INFO.progress === 'number';
-  const clampedProgress = hasProgress
-    ? Math.max(0, Math.min(100, CHALE_INFO.progress as number))
-    : 0;
+  const isInquiryEnabled = EFFECTIVE_FEATURES.availabilityInquiryEnabled;
+  const whatsappUrl = buildWhatsAppUrl({ type: 'general' });
+
+  const PrimaryIcon = isInquiryEnabled ? CalendarDays : MessageCircle;
+  const primaryLabel = isInquiryEnabled
+    ? 'Consultar disponibilidade'
+    : 'Falar pelo WhatsApp';
 
   return (
     <section
-      className="relative min-h-[calc(100dvh-6rem)] sm:min-h-[84vh] flex items-center justify-center overflow-hidden bg-brand-dark py-10 sm:py-20 px-4 sm:px-6 lg:px-8"
+      className="relative min-h-[82svh] md:min-h-[400px] jk-hero-desktop flex items-center justify-center overflow-hidden bg-brand-dark py-14 md:py-12 px-4 sm:px-6 lg:px-8"
       id="hero"
     >
-      {/* Background Image: foto real diurna da versão publicada, com camada escura localizada */}
+      {/* Fotografia da Hero com art direction responsiva via <picture> */}
       <div className="absolute inset-0 z-0">
-        <img
-          src={backgroundWebp}
-          alt="Fachada A-frame do Chalé JK sob luz natural, com céu azul, árvores e forro de madeira visíveis"
-          className="w-full h-full object-cover object-[48%_32%] sm:object-[50%_28%] transition-all duration-[2000ms] ease-out filter brightness-[0.76] contrast-[1.03]"
-          loading="eager"
+        <picture className="block w-full h-full">
+          <source
+            media="(max-width: 767px)"
+            srcSet={`${HERO_MOBILE_SOURCES.small} 600w, ${HERO_MOBILE_SOURCES.medium} 1080w, ${HERO_MOBILE_SOURCES.large} 1800w`}
+            sizes="100vw"
+          />
+          <img
+            src={HERO_BACKGROUND_URL}
+            alt="Chalé JK em Pirenópolis cercado pela vegetação nativa sob luz natural"
+            width={1600}
+            height={1200}
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
+            className="w-full h-full object-cover object-[50%_42%] md:object-[50%_28%] filter brightness-[0.86] contrast-[1.03]"
+          />
+        </picture>
+
+        {/* Overlay calibrado: combina verde escuro e preto neutro concentrados na leitura central */}
+        <div
+          className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(18,28,18,0.68)_0%,rgba(20,30,20,0.34)_55%,rgba(16,22,16,0.10)_100%)]"
+          aria-hidden="true"
         />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(24,38,23,0.74)_0%,rgba(24,38,23,0.34)_56%,rgba(24,38,23,0.12)_100%)]"></div>
-        <div className="absolute inset-0 bg-gradient-to-t from-brand-dark/70 via-transparent to-brand-dark/20"></div>
+        <div
+          className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/35"
+          aria-hidden="true"
+        />
       </div>
 
-      {/* Hero Content */}
-      <div className="relative z-10 max-w-3xl mx-auto text-center flex flex-col items-center">
-        {/* Slogan */}
-        <motion.p
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
-          className="inline-flex items-center gap-1.5 text-brand-cream/95 text-xs sm:text-sm font-medium tracking-wide mb-3.5 sm:mb-5"
-          id="hero-badge"
+      {/* Conteúdo Editorial Central — visível imediatamente no HTML pré-renderizado */}
+      <div className="relative z-10 max-w-4xl mx-auto text-center flex flex-col items-center">
+        <p
+          className="jk-hero-eyebrow text-brand-cream/90 text-[11px] sm:text-xs font-sans font-medium uppercase tracking-[0.22em] mb-4 sm:mb-5 drop-shadow-[0_1px_4px_rgba(0,0,0,0.35)]"
+          id="hero-eyebrow"
         >
-          <Compass size={15} strokeWidth={1.75} aria-hidden="true" className="text-brand-cream/90" />
-          <span>{CHALE_INFO.slogan}</span>
-        </motion.p>
+          CHALÉ JK · PIRENÓPOLIS, GO
+        </p>
 
-        {/* Heading */}
-        <motion.h1
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.08 }}
-          className="serif-title text-[2rem] sm:text-5xl md:text-6xl text-brand-cream font-medium tracking-tight leading-[1.14] px-2 drop-shadow-sm"
+        <h1
+          className="serif-title jk-hero-title text-[clamp(2.375rem,4.8vw,4.75rem)] text-brand-cream font-medium tracking-[-0.02em] leading-[1.08] max-w-[16ch] sm:max-w-[18ch] [text-wrap:balance] drop-shadow-[0_2px_10px_rgba(0,0,0,0.35)]"
           id="hero-title"
         >
-          Seu refúgio em <span className="italic font-normal">Pirenópolis</span> está na reta final
-        </motion.h1>
+          Seu refúgio a dois em{' '}
+          <span className="italic font-normal">Pirenópolis</span>
+        </h1>
 
-        {/* Single-line proximity subtitle */}
-        <motion.p
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.14 }}
-          className="text-brand-cream/95 text-sm sm:text-lg md:text-xl font-normal mt-3.5 sm:mt-5 max-w-xl leading-relaxed font-sans drop-shadow-sm"
+        <p
+          className="jk-hero-subtitle text-brand-cream/92 text-[15px] sm:text-[18px] lg:text-[19px] font-sans font-normal mt-4 sm:mt-6 max-w-xl leading-relaxed [text-wrap:balance] drop-shadow-[0_1px_6px_rgba(0,0,0,0.35)]"
           id="hero-subtitle"
         >
-          A apenas 5 minutos do Centro Histórico, cercado pela mata nativa.
-        </motion.p>
+          Uma cabana para casais cercada pela natureza, com hidromassagem
+          aquecida e a 5 minutos de carro do Centro Histórico.
+        </p>
 
-        {/* Progress Panel + CTAs */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="w-full mt-5 sm:mt-8 flex flex-col items-center gap-5 sm:gap-7"
-          id="hero-status-panel"
+        <div
+          className="jk-hero-actions mt-7 sm:mt-9 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full sm:w-auto"
+          id="hero-actions"
         >
-          {hasProgress ? (
-            <div
-              className="w-full max-w-md bg-brand-dark/75 border border-brand-cream/25 backdrop-blur-md rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 text-left shadow-lg"
-              id="hero-progress-card"
-            >
-              <div className="flex items-center justify-between gap-3 mb-2">
-                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-brand-cream">
-                  <HardHat size={15} strokeWidth={1.75} aria-hidden="true" className="text-amber-300" />
-                  Progresso da obra
-                </span>
-                <span
-                  className="text-lg sm:text-xl font-serif font-bold text-brand-cream tabular-nums"
-                  aria-label={`Progresso da obra: ${clampedProgress}%`}
-                  id="hero-progress-value"
-                >
-                  {clampedProgress}%
-                </span>
-              </div>
-
-              <div
-                className="w-full h-2 bg-brand-cream/20 rounded-full overflow-hidden"
-                role="progressbar"
-                aria-valuenow={clampedProgress}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label="Progresso da obra"
-              >
-                {shouldReduceMotion ? (
-                  <div
-                    className="h-full bg-brand-cream rounded-full"
-                    style={{ width: `${clampedProgress}%` }}
-                  />
-                ) : (
-                  <motion.div
-                    initial={{ width: '0%' }}
-                    whileInView={{ width: `${clampedProgress}%` }}
-                    viewport={{ once: true, amount: 'some' }}
-                    transition={{ duration: 0.9, ease: 'easeOut' }}
-                    className="h-full bg-brand-cream rounded-full"
-                  />
-                )}
-              </div>
-
-              <p className="text-brand-cream/90 text-xs mt-2 font-normal">
-                Reservas ainda sem data confirmada
-              </p>
-            </div>
-          ) : (
-            <div className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-2 rounded-full bg-brand-dark/75 border border-brand-cream/25 backdrop-blur-md text-xs sm:text-sm text-brand-cream">
-              <span className="inline-flex items-center gap-1.5 font-semibold">
-                <HardHat size={15} strokeWidth={1.75} aria-hidden="true" className="text-amber-300" />
-                {CHALE_INFO.statusLabel}
-              </span>
-              <span className="text-brand-cream/40 hidden sm:inline" aria-hidden="true">•</span>
-              <span className="text-brand-cream/90 font-normal">
-                Reservas ainda sem data confirmada
-              </span>
-            </div>
-          )}
-
-          {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full">
+          {isInquiryEnabled ? (
             <a
-              href="#galeria-chale"
-              className="w-full sm:w-auto bg-brand-cream hover:bg-brand-light text-brand-dark px-7 py-3.5 sm:px-8 sm:py-4 rounded-full text-sm font-semibold shadow-md hover:shadow-lg transition-all duration-300 active:scale-[0.98] flex items-center justify-center gap-2 group"
-              id="hero-gallery-cta"
+              href="#reservas"
+              className="w-full max-w-[280px] sm:w-auto min-h-[46px] bg-brand-cream hover:bg-brand-light text-brand-dark px-6 py-3 sm:px-7 sm:py-3.5 rounded-full text-sm font-semibold shadow-sm hover:-translate-y-0.5 transition-[background-color,transform,box-shadow] duration-200 flex items-center justify-center gap-2.5 group"
+              id="hero-primary-cta"
             >
-              Ver fotos do chalé
-              <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" className="transition-transform group-hover:translate-x-1" />
+              <PrimaryIcon
+                size={17}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="transition-transform duration-200 group-hover:scale-105"
+              />
+              <span>{primaryLabel}</span>
             </a>
+          ) : (
             <a
-              href={CHALE_INFO.whatsapp}
+              href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full sm:w-auto bg-brand-dark/85 hover:bg-brand-medium text-brand-cream border border-brand-cream/30 px-7 py-3.5 sm:px-8 sm:py-4 rounded-full text-sm font-semibold shadow-md hover:shadow-lg transition-all duration-300 active:scale-[0.98] flex items-center justify-center gap-2.5"
-              id="hero-whatsapp-cta"
+              className="w-full max-w-[280px] sm:w-auto min-h-[46px] bg-brand-cream hover:bg-brand-light text-brand-dark px-6 py-3 sm:px-7 sm:py-3.5 rounded-full text-sm font-semibold shadow-sm hover:-translate-y-0.5 transition-[background-color,transform,box-shadow] duration-200 flex items-center justify-center gap-2.5 group"
+              id="hero-primary-cta"
             >
-              <span className="inline-flex h-2 w-2 rounded-full bg-[var(--color-accent-whatsapp)]" aria-hidden="true" />
-              <MessageCircle size={17} strokeWidth={1.75} aria-hidden="true" />
-              Perguntar sobre a abertura
+              <PrimaryIcon
+                size={17}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="transition-transform duration-200 group-hover:scale-105"
+              />
+              <span>{primaryLabel}</span>
             </a>
-          </div>
-        </motion.div>
+          )}
+
+          <a
+            href="#o-chale"
+            className="w-full max-w-[280px] sm:w-auto min-h-[46px] bg-black/25 hover:bg-black/40 text-brand-cream border border-brand-cream/45 hover:border-brand-cream/70 backdrop-blur-[2px] px-6 py-3 sm:px-7 sm:py-3.5 rounded-full text-sm font-medium hover:-translate-y-0.5 transition-[background-color,border-color,transform] duration-200 flex items-center justify-center gap-2 group"
+            id="hero-secondary-cta"
+          >
+            <span>Conhecer o chalé</span>
+            <ArrowDown
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="transition-transform duration-200 group-hover:translate-y-0.5"
+            />
+          </a>
+        </div>
       </div>
     </section>
   );

@@ -1,110 +1,233 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { ChevronDown, ChevronUp, MessageCircle } from 'lucide-react';
-import { FAQS, CHALE_INFO } from '../data';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { CalendarDays, ChevronDown, MessageCircle } from 'lucide-react';
+import { EFFECTIVE_FEATURES } from '../config/features';
+import { getFaqs } from '../data/faq';
+import { buildWhatsAppUrl } from '../utils/whatsapp';
+import { ProgressiveReveal } from './ProgressiveReveal';
+
+const SECTION_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const INITIAL_VISIBLE_FAQS = 7;
 
 export const InteractiveFaq: React.FC = () => {
-  const [openFaqId, setOpenFaqId] = useState<string | null>("f1");
+  const shouldReduceMotion = useReducedMotion();
+  const isInquiryEnabled = EFFECTIVE_FEATURES.availabilityInquiryEnabled;
+  const faqs = getFaqs(isInquiryEnabled);
+  const whatsappUrl = buildWhatsAppUrl({ type: 'general' });
+
+  const [openFaqId, setOpenFaqId] = useState<string | null>(faqs[0]?.id ?? null);
+  const [showAllFaqs, setShowAllFaqs] = useState(false);
+
+  const initialFaqs = faqs.slice(0, INITIAL_VISIBLE_FAQS);
+  const extraFaqs = faqs.slice(INITIAL_VISIBLE_FAQS);
 
   const toggleFaq = (id: string) => {
-    setOpenFaqId(openFaqId === id ? null : id);
+    setOpenFaqId((prev) => (prev === id ? null : id));
+  };
+
+  const renderFaqItem = (faq: (typeof faqs)[number]) => {
+    const isOpen = openFaqId === faq.id;
+    const panelId = `faq-panel-${faq.id}`;
+    const triggerId = `faq-trigger-${faq.id}`;
+
+    return (
+      <div key={faq.id} id={`faq-item-${faq.id}`}>
+        <button
+          id={triggerId}
+          type="button"
+          onClick={() => toggleFaq(faq.id)}
+          aria-expanded={isOpen}
+          aria-controls={panelId}
+          className="w-full text-left py-5 sm:py-6 flex items-center justify-between gap-4 group cursor-pointer"
+        >
+          <span className="font-sans font-medium text-[15px] sm:text-base text-brand-dark group-hover:text-brand-medium transition-colors leading-snug">
+            {faq.question}
+          </span>
+          <ChevronDown
+            size={18}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className={`text-brand-medium shrink-0 transition-transform duration-200 ${
+              isOpen ? 'rotate-180' : 'rotate-0'
+            }`}
+          />
+        </button>
+
+        <AnimatePresence initial={false}>
+          {isOpen && (
+            <motion.div
+              id={panelId}
+              role="region"
+              aria-labelledby={triggerId}
+              initial={
+                shouldReduceMotion
+                  ? false
+                  : { height: 0, opacity: 0 }
+              }
+              animate={{
+                height: 'auto',
+                opacity: 1,
+                transition: {
+                  duration: shouldReduceMotion ? 0 : 0.24,
+                  ease: SECTION_EASE,
+                },
+              }}
+              exit={{
+                height: 0,
+                opacity: 0,
+                transition: {
+                  duration: shouldReduceMotion ? 0 : 0.18,
+                  ease: 'easeIn',
+                },
+              }}
+              className="overflow-hidden"
+            >
+              <p className="pb-6 text-sm sm:text-[15px] text-brand-dark/80 font-sans font-normal leading-relaxed pr-8">
+                {faq.answer}
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    );
   };
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: "some" }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
-      className="py-24 px-4 sm:px-6 lg:px-8 bg-brand-cream text-brand-ink scroll-mt-32"
+    <section
+      className="pb-20 sm:pb-24 px-4 sm:px-6 lg:px-8 bg-brand-cream text-brand-ink scroll-mt-24 md:scroll-mt-28"
       id="faq"
     >
-      <div className="max-w-4xl mx-auto">
-        
-        {/* Section Header */}
-        <div className="text-center mb-16">
-          <span className="text-brand-medium font-semibold text-xs tracking-widest uppercase block mb-3 font-sans">
-            Dúvidas Frequentes
-          </span>
-          <h2 className="serif-title text-3xl sm:text-4xl text-brand-dark font-medium tracking-tight">
-            Perguntas Frequentes
-          </h2>
-          <p className="text-brand-dark/80 font-normal mt-4 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            Reunimos aqui as principais respostas sobre o estágio atual da obra, localização, comodidades planejadas e como acompanhar a abertura das reservas.
-          </p>
-        </div>
-
-        {/* Accordion List */}
-        <div className="space-y-4" id="faq-accordion-group">
-          {FAQS.map((faq) => {
-            const isOpen = openFaqId === faq.id;
-            
-            return (
-              <div
-                key={faq.id}
-                className="bg-brand-light/55 border border-brand-dark/10 rounded-2xl overflow-hidden transition-all duration-300"
-                id={`faq-item-${faq.id}`}
-              >
-                {/* Accordion Trigger */}
-                <button
-                  type="button"
-                  onClick={() => toggleFaq(faq.id)}
-                  className="w-full text-left px-6 py-5 sm:py-6 flex justify-between items-center gap-4 hover:bg-brand-light transition-colors"
-                  aria-expanded={isOpen}
-                >
-                  <span className="font-sans font-semibold text-sm sm:text-base text-brand-dark leading-snug">
-                    {faq.question}
-                  </span>
-                  <span className="text-brand-medium shrink-0 p-1.5 bg-brand-cream rounded-full border border-brand-dark/10" aria-hidden="true">
-                    {isOpen ? <ChevronUp size={16} strokeWidth={1.75} /> : <ChevronDown size={16} strokeWidth={1.75} />}
-                  </span>
-                </button>
-
-                {/* Accordion Content */}
-                <AnimatePresence initial={false}>
-                  {isOpen && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.25, ease: "easeInOut" }}
-                    >
-                      <div className="px-6 pb-6 text-xs sm:text-sm text-brand-dark/80 font-normal leading-relaxed border-t border-brand-dark/10 pt-4 bg-brand-cream/70">
-                        {faq.answer}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Secondary Callout */}
-        <div className="mt-12 p-6 sm:p-8 bg-brand-light/70 border border-brand-dark/10 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left shadow-sm">
-          <div>
-            <h4 className="font-sans font-semibold text-sm sm:text-base text-brand-dark">
-              Quer perguntar sobre a abertura?
-            </h4>
-            <p className="text-xs sm:text-sm text-brand-dark/75 font-normal mt-1">
-              Fale conosco pelo WhatsApp para tirar dúvidas sobre a reta final da obra ou perguntar sobre a abertura das reservas.
+      <div className="max-w-[1240px] mx-auto pt-12 sm:pt-14 lg:pt-16 border-t border-brand-dark/10">
+        <div className="max-w-3xl mx-auto">
+          {/* Cabeçalho editorial */}
+          <ProgressiveReveal className="mb-10 sm:mb-12 text-left">
+            <span className="text-brand-medium font-sans font-semibold text-xs tracking-[0.18em] uppercase block mb-3">
+              DÚVIDAS FREQUENTES
+            </span>
+            <h2
+              className="serif-title text-3xl sm:text-4xl lg:text-[2.5rem] text-brand-dark font-medium tracking-tight leading-tight"
+              id="faq-heading"
+            >
+              Antes da sua estadia
+            </h2>
+            <p className="text-brand-dark/80 font-sans font-normal mt-4 text-sm sm:text-base leading-relaxed [text-wrap:pretty]">
+              Confira as principais informações sobre a hospedagem e como
+              reservar o Chalé JK.
             </p>
-          </div>
-          
-          <a
-            href={CHALE_INFO.whatsapp}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="shrink-0 bg-brand-dark hover:bg-brand-medium text-brand-cream px-6 py-3 rounded-full text-sm font-semibold transition-all duration-300 shadow-sm hover:shadow active:scale-[0.98] flex items-center justify-center gap-2 group"
-            id="faq-whatsapp-cta"
-          >
-            <span className="inline-flex h-2 w-2 rounded-full bg-[var(--color-accent-whatsapp)]" aria-hidden="true" />
-            <MessageCircle size={16} strokeWidth={1.75} aria-hidden="true" className="group-hover:scale-110 transition-transform" />
-            Perguntar no WhatsApp
-          </a>
-        </div>
+          </ProgressiveReveal>
 
+          {/* Acordeão refinado com divisórias discretas (7 iniciais + expansão acessível) */}
+          <ProgressiveReveal
+            delayMs={60}
+            className="divide-y divide-brand-dark/12 border-t border-b border-brand-dark/12"
+            id="faq-accordion-group"
+          >
+            {initialFaqs.map(renderFaqItem)}
+
+            {extraFaqs.length > 0 && (
+              <div
+                id="faq-extra-list"
+                hidden={!showAllFaqs}
+                className="divide-y divide-brand-dark/12"
+              >
+                {extraFaqs.map(renderFaqItem)}
+              </div>
+            )}
+          </ProgressiveReveal>
+
+          {extraFaqs.length > 0 && (
+            <div className="mt-6 flex justify-start">
+              <button
+                type="button"
+                onClick={() => setShowAllFaqs((prev) => !prev)}
+                aria-expanded={showAllFaqs}
+                aria-controls="faq-extra-list"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-transparent border border-brand-dark/25 hover:border-brand-dark hover:bg-brand-light/70 text-brand-dark text-sm font-medium transition-colors duration-200 cursor-pointer"
+                id="faq-toggle-all-btn"
+              >
+                <span>
+                  {showAllFaqs
+                    ? 'Ver menos dúvidas'
+                    : 'Ver todas as dúvidas'}
+                </span>
+                <ChevronDown
+                  size={16}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className={`transition-transform duration-200 ${
+                    showAllFaqs ? 'rotate-180' : 'rotate-0'
+                  }`}
+                />
+              </button>
+            </div>
+          )}
+
+          {/* Chamada final compacta para reservas */}
+          <ProgressiveReveal
+            delayMs={100}
+            className="mt-14 sm:mt-16 bg-[#ECE9DF]/70 border border-brand-dark/10 rounded-[22px] p-7 sm:p-10 text-center"
+            id="faq-final-cta"
+          >
+            <h3 className="serif-title text-2xl sm:text-3xl text-brand-dark font-medium">
+              Pronto para conhecer o Chalé JK?
+            </h3>
+            <p className="text-sm sm:text-base text-brand-dark/80 font-sans mt-2.5 max-w-lg mx-auto leading-relaxed [text-wrap:pretty]">
+              {isInquiryEnabled
+                ? 'Escolha suas datas e consulte a disponibilidade para sua próxima estadia em Pirenópolis.'
+                : 'Fale diretamente conosco pelo WhatsApp para tirar dúvidas sobre a hospedagem e consultar a disponibilidade.'}
+            </p>
+
+            <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+              {isInquiryEnabled ? (
+                <>
+                  <a
+                    href="#reservas"
+                    className="w-full sm:w-auto min-h-[46px] px-6 py-3 rounded-full bg-brand-dark hover:bg-brand-medium text-brand-cream text-sm font-medium transition-colors inline-flex items-center justify-center gap-2"
+                    id="faq-booking-cta"
+                  >
+                    <CalendarDays
+                      size={16}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span>Consultar disponibilidade</span>
+                  </a>
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full sm:w-auto min-h-[46px] px-6 py-3 rounded-full border border-brand-dark/25 hover:border-brand-dark hover:bg-brand-cream text-brand-dark text-sm font-medium transition-colors inline-flex items-center justify-center gap-2"
+                    id="faq-whatsapp-cta"
+                  >
+                    <MessageCircle
+                      size={16}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span>Falar pelo WhatsApp</span>
+                  </a>
+                </>
+              ) : (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full sm:w-auto min-h-[46px] px-6 py-3 rounded-full bg-brand-dark hover:bg-brand-medium text-brand-cream text-sm font-medium transition-colors inline-flex items-center justify-center gap-2"
+                  id="faq-whatsapp-cta"
+                >
+                  <MessageCircle
+                    size={16}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span>Falar pelo WhatsApp</span>
+                </a>
+              )}
+            </div>
+          </ProgressiveReveal>
+        </div>
       </div>
-    </motion.section>
+    </section>
   );
 };

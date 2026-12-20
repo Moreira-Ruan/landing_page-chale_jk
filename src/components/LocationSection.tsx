@@ -1,241 +1,216 @@
-import React, { useState } from 'react';
-import { motion } from 'motion/react';
-import { MapPin, Compass, Landmark, Trees, ShoppingCart, HelpCircle, ExternalLink } from 'lucide-react';
-import { ATTRACTIONS } from '../data';
-import { Attraction } from '../types';
+import React from 'react';
+import {
+  ExternalLink,
+  Landmark,
+  MapPin,
+  MessageCircle,
+  Navigation,
+  ShoppingCart,
+  Trees,
+} from 'lucide-react';
+import { EFFECTIVE_FEATURES } from '../config/features';
+import { SITE_CONFIG } from '../config/site';
+import { ATTRACTIONS } from '../data/location';
+import type { Attraction } from '../types/accommodation';
+import { buildWhatsAppUrl } from '../utils/whatsapp';
+import { ProgressiveReveal } from './ProgressiveReveal';
+
+function getAttractionIcon(type: Attraction['type']) {
+  switch (type) {
+    case 'historical':
+      return <Landmark size={20} strokeWidth={1.65} aria-hidden="true" />;
+    case 'nature':
+      return <Trees size={20} strokeWidth={1.65} aria-hidden="true" />;
+    case 'practical':
+      return <ShoppingCart size={20} strokeWidth={1.65} aria-hidden="true" />;
+  }
+}
 
 export const LocationSection: React.FC = () => {
-  const [selectedAttraction, setSelectedAttraction] = useState<Attraction | null>(null);
-  const [mapView, setMapView] = useState<'chale' | 'attraction'>('chale');
-  const activeAttraction = selectedAttraction ?? ATTRACTIONS[0];
-
-  const getLightTypeIcon = (type: string) => {
-    switch (type) {
-      case 'historical':
-        return <Landmark size={18} className="text-amber-400" />;
-      case 'nature':
-        return <Trees size={18} className="text-emerald-400" />;
-      case 'practical':
-        return <ShoppingCart size={18} className="text-sky-300" />;
-      default:
-        return <MapPin size={18} className="text-brand-cream" />;
-    }
-  };
-
-  const getTypeIcon = (type: string) => {
-    switch (type) {
-      case 'historical':
-        return <Landmark size={18} className="text-amber-600" />;
-      case 'nature':
-        return <Trees size={18} className="text-emerald-600" />;
-      case 'practical':
-        return <ShoppingCart size={18} className="text-blue-600" />;
-      default:
-        return <MapPin size={18} className="text-brand-dark" />;
-    }
-  };
+  const showExactLocation = EFFECTIVE_FEATURES.showExactLocation;
+  const locationWhatsAppUrl = buildWhatsAppUrl({ type: 'location' });
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: "some" }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
-      className="py-24 px-4 sm:px-6 lg:px-8 bg-brand-light/60 text-brand-ink border-t border-brand-dark/10 scroll-mt-32"
+    <section
+      className="pb-16 sm:pb-20 lg:pb-24 px-4 sm:px-6 lg:px-8 bg-brand-cream text-brand-ink scroll-mt-24 md:scroll-mt-28"
       id="localizacao"
     >
-      <div className="max-w-7xl mx-auto">
-        
-        {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <span className="text-brand-medium font-semibold text-xs tracking-widest uppercase block mb-3 font-sans">
-            Localização Estratégica
+      <div className="max-w-[1240px] mx-auto pt-12 sm:pt-14 lg:pt-16 border-t border-brand-dark/10">
+        {/* Cabeçalho editorial alinhado à esquerda */}
+        <ProgressiveReveal className="max-w-2xl mb-10 sm:mb-14">
+          <span className="text-brand-medium font-sans font-semibold text-xs tracking-[0.18em] uppercase block mb-3">
+            LOCALIZAÇÃO
           </span>
-          <h2 className="serif-title text-3xl sm:text-4xl text-brand-dark font-medium tracking-tight">
-            Perto do Centro Histórico de Pirenópolis
+          <h2
+            className="serif-title text-3xl sm:text-4xl lg:text-[2.5rem] text-brand-dark font-medium tracking-tight leading-tight [text-wrap:balance]"
+            id="location-heading"
+          >
+            Perto do Centro Histórico, cercado pela natureza
           </h2>
-          <p className="text-brand-dark/70 font-light mt-4 text-sm sm:text-base leading-relaxed">
-            O equilíbrio perfeito entre o isolamento bucólico e a conveniência urbana. Descanse cercado de silêncio e vegetação nativa, com a tranquilidade de estar a apenas alguns instantes de tudo que Piri oferece.
+          <p className="text-brand-dark/80 font-sans font-normal mt-4 text-sm sm:text-base leading-relaxed [text-wrap:pretty]">
+            A cerca de 5 minutos de carro do Centro Histórico de Pirenópolis,
+            em um ambiente cercado pela natureza, com trecho final de cerca de
+            300 metros em estrada de terra acessível a carros baixos, transporte
+            por aplicativo e entregas locais.
           </p>
-        </div>
+        </ProgressiveReveal>
 
-        {/* Content Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          
-          {/* Left Panel: Points of Interest List (7 cols) */}
-          <div className="lg:col-span-7 space-y-4">
-            <div className="flex items-center gap-2 mb-4">
-              <Compass size={20} className="text-brand-medium animate-spin" style={{ animationDuration: '20s' }} />
-              <h3 className="font-sans font-semibold text-base sm:text-lg text-brand-dark tracking-wide">
-                Pontos de Interesse de Pirenópolis
-              </h3>
-            </div>
+        {/* Duas colunas equilibradas */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          {/* Coluna Esquerda: Lista elegante de destinos públicos */}
+          <ProgressiveReveal delayMs={60} className="lg:col-span-7">
+            <h3 className="serif-title text-xl sm:text-2xl text-brand-dark font-medium mb-5">
+              Explore Pirenópolis
+            </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" id="attractions-grid">
+            <ul className="divide-y divide-brand-dark/10 border-t border-b border-brand-dark/10">
               {ATTRACTIONS.map((attraction) => {
-                const isSelected = selectedAttraction?.name === attraction.name;
+                const publicRouteUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                  `${attraction.name}, Pirenópolis, Goiás`,
+                )}`;
                 return (
-                  <button
-                    type="button"
-                    key={attraction.name}
-                    onClick={() => {
-                      setSelectedAttraction(attraction);
-                      setMapView('attraction');
-                    }}
-                    className={`text-left p-4 sm:p-5 rounded-2xl border cursor-pointer transition-all duration-200 active:scale-[0.98] ${
-                      isSelected
-                        ? 'bg-brand-dark text-brand-cream border-brand-dark shadow-md'
-                        : 'bg-brand-cream text-brand-dark border-brand-dark/10 hover:border-brand-medium/40 hover:shadow-sm'
-                    }`}
-                    aria-pressed={isSelected}
-                    id={`attraction-card-${attraction.name.toLowerCase().replace(/\s+/g, '-')}`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="p-2 bg-brand-light rounded-xl text-brand-dark self-start" aria-hidden="true">
-                        {getTypeIcon(attraction.type)}
+                  <li key={attraction.name}>
+                    <a
+                      href={publicRouteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-4 flex items-center justify-between gap-4 group transition-colors hover:bg-brand-light/45 px-2 -mx-2 rounded-xl"
+                      aria-label={`Ver rota pública para ${attraction.name} (${attraction.distance}) no Google Maps`}
+                    >
+                      <div className="flex items-start gap-3.5 min-w-0">
+                        <span className="text-brand-medium mt-0.5 shrink-0">
+                          {getAttractionIcon(attraction.type)}
+                        </span>
+                        <div className="min-w-0">
+                          <span className="font-sans font-medium text-sm sm:text-base text-brand-dark block group-hover:text-brand-medium transition-colors">
+                            {attraction.name}
+                          </span>
+                          <span className="font-sans text-xs sm:text-sm text-brand-dark/70 block mt-0.5 leading-relaxed">
+                            {attraction.description}
+                          </span>
+                        </div>
                       </div>
-                      <span className={`px-2.5 py-1 rounded-full font-mono text-xs font-semibold leading-none ${
-                        isSelected ? 'bg-brand-cream/15 text-brand-cream' : 'bg-brand-light text-brand-dark/85'
-                      }`}>
-                        {attraction.distance}
-                      </span>
-                    </div>
 
-                    <h4 className="font-sans font-semibold text-sm sm:text-base mt-4">
-                      {attraction.name}
-                    </h4>
-                    <p className={`text-xs font-normal mt-2 line-clamp-2 leading-relaxed ${
-                      isSelected ? 'text-brand-cream/85' : 'text-brand-dark/75'
-                    }`}>
-                      {attraction.description}
-                    </p>
-                  </button>
+                      <div className="flex items-center gap-2 shrink-0 pl-2">
+                        <span className="text-xs sm:text-sm font-mono font-medium text-brand-dark/80 tabular-nums">
+                          {attraction.distance}
+                        </span>
+                        <ExternalLink
+                          size={14}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                          className="text-brand-dark/40 group-hover:text-brand-dark transition-colors"
+                        />
+                      </div>
+                    </a>
+                  </li>
                 );
               })}
+            </ul>
+
+            <p className="text-xs text-brand-dark/65 font-sans mt-3.5">
+              Tempos aproximados de carro, sujeitos às condições de trânsito e
+              acesso.
+            </p>
+          </ProgressiveReveal>
+
+          {/* Coluna Direita: Bloco editorial da localização da propriedade */}
+          <ProgressiveReveal
+            delayMs={120}
+            className="lg:col-span-5 bg-brand-dark text-brand-cream rounded-[22px] p-7 sm:p-9 shadow-[0_14px_36px_rgba(26,42,24,0.10)]"
+            id="location-property-card"
+          >
+            <div className="flex items-center gap-2.5 text-brand-cream/80 text-xs font-sans font-semibold uppercase tracking-[0.16em] mb-3">
+              <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>
+                {SITE_CONFIG.location.city}, {SITE_CONFIG.location.state}
+              </span>
             </div>
-          </div>
 
-          {/* Right Panel: Interactive Navigation Dashboard (5 cols) */}
-          <div className="lg:col-span-5 flex flex-col gap-5" id="integrated-navigation-card">
-            {/* Map Card */}
-            <div className="bg-brand-dark text-brand-cream border border-brand-dark/10 rounded-3xl overflow-hidden shadow-md flex flex-col p-6 sm:p-8 justify-between gap-6 min-h-[380px] relative" id="map-dashboard-box">
-              {/* Subtle visual decoration */}
-              <div className="absolute inset-0 opacity-5 pointer-events-none bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
-              
-              <div className="relative z-10 flex flex-col gap-5">
-                {/* Map Toggle Header */}
-                <div className="flex bg-brand-cream/10 p-1.5 rounded-2xl gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setMapView('chale')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-sans font-semibold transition-all ${
-                      mapView === 'chale'
-                        ? 'bg-brand-cream text-brand-dark shadow-sm'
-                        : 'text-brand-cream/80 hover:text-brand-cream hover:bg-brand-cream/5'
-                    }`}
-                  >
-                    <Trees size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
-                    <span className="truncate">O Chalé JK</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!selectedAttraction) {
-                        setSelectedAttraction(ATTRACTIONS[0]);
-                      }
-                      setMapView('attraction');
-                    }}
-                    className={`flex-1 min-w-0 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-sans font-semibold transition-all ${
-                      mapView === 'attraction'
-                        ? 'bg-brand-cream text-brand-dark shadow-sm'
-                        : 'text-brand-cream/80 hover:text-brand-cream hover:bg-brand-cream/5'
-                    }`}
-                  >
-                    <MapPin size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
-                    <span className="truncate">
-                      {selectedAttraction ? selectedAttraction.name : 'Pontos de interesse'}
-                    </span>
-                  </button>
-                </div>
+            <h3 className="serif-title text-2xl sm:text-[1.75rem] text-brand-cream font-medium leading-tight">
+              Chalé JK Pirenópolis
+            </h3>
 
-                {/* Dynamic Info Area */}
-                <div className="flex flex-col justify-center py-2">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="p-2.5 bg-brand-cream/10 rounded-xl text-brand-cream" aria-hidden="true">
-                      {mapView === 'chale' ? <Trees size={22} className="text-amber-400" /> : getLightTypeIcon(activeAttraction.type)}
-                    </div>
-                    <div>
-                      <span className="text-[10px] uppercase font-mono font-bold text-amber-400 tracking-widest block">
-                        {mapView === 'chale' ? "Localização do Refúgio" : `Atração — ${activeAttraction.distance}`}
-                      </span>
-                      <h4 className="serif-title font-bold text-lg sm:text-xl text-brand-cream leading-tight">
-                        {mapView === 'chale' ? "Chalé JK Pirenópolis" : activeAttraction.name}
-                      </h4>
-                    </div>
-                  </div>
+            <p className="text-brand-cream/85 font-sans font-normal text-sm sm:text-[15px] leading-relaxed mt-4">
+              {SITE_CONFIG.location.summary}
+            </p>
 
-                  <p className="text-xs sm:text-sm font-light text-brand-cream/85 leading-relaxed">
-                    {mapView === 'chale' 
-                      ? "O Chalé JK está situado em uma área de preservação tranquila, a apenas 5 minutos do centro histórico de Pirenópolis. Oferece o equilíbrio ideal: privacidade total, sossego e contato imersivo com o cerrado, com excelente facilidade de acesso rápido a tudo."
-                      : activeAttraction.description}
+            {showExactLocation &&
+            (SITE_CONFIG.location.googleMapsUrl ||
+              SITE_CONFIG.location.wazeUrl) ? (
+              <div
+                className="mt-7 pt-6 border-t border-brand-cream/15 space-y-3"
+                id="location-how-to-get-there"
+              >
+                <span className="text-[11px] font-sans font-semibold uppercase tracking-[0.14em] text-brand-cream/70 block">
+                  COMO CHEGAR
+                </span>
+
+                {SITE_CONFIG.location.exactAddress && (
+                  <p className="text-xs sm:text-sm text-brand-cream/85">
+                    {SITE_CONFIG.location.exactAddress}
                   </p>
+                )}
+
+                <div
+                  className={`grid gap-2.5 ${
+                    SITE_CONFIG.location.googleMapsUrl &&
+                    SITE_CONFIG.location.wazeUrl
+                      ? 'grid-cols-1 min-[360px]:grid-cols-2'
+                      : 'grid-cols-1'
+                  }`}
+                >
+                  {SITE_CONFIG.location.googleMapsUrl && (
+                    <a
+                      href={SITE_CONFIG.location.googleMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-brand-cream hover:bg-brand-light text-brand-dark text-xs sm:text-sm font-semibold px-4 py-2.5 transition-colors"
+                      id="location-google-maps-btn"
+                    >
+                      <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
+                      <span>Google Maps</span>
+                    </a>
+                  )}
+                  {SITE_CONFIG.location.wazeUrl && (
+                    <a
+                      href={SITE_CONFIG.location.wazeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-transparent border border-brand-cream/35 hover:border-brand-cream/70 hover:bg-white/10 text-brand-cream text-xs sm:text-sm font-medium px-4 py-2.5 transition-colors"
+                      id="location-waze-btn"
+                    >
+                      <Navigation
+                        size={15}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span>Waze</span>
+                    </a>
+                  )}
                 </div>
               </div>
-
-              {/* Integrated GPS Navigation Row */}
-              {mapView === 'chale' ? (
-                <div className="relative z-10 bg-brand-cream/15 p-4 sm:p-5 rounded-2xl flex flex-col gap-3 border border-brand-cream/10">
-                  <span className="text-[11px] font-mono font-semibold text-brand-cream/80 tracking-wide block text-center">
-                    Abrir rota no navegador
-                  </span>
-                  <div className="flex flex-col sm:flex-row gap-2.5">
-                    <a
-                      href="https://maps.app.goo.gl/BLtD1PRzBh3vPGpw7?g_st=iw"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 flex items-center justify-center gap-2 bg-brand-cream hover:bg-brand-light text-brand-dark text-xs sm:text-sm font-semibold py-3 px-3 rounded-xl transition-all shadow-sm hover:shadow active:scale-[0.98]"
-                    >
-                      <span className="inline-flex h-2 w-2 rounded-full bg-[var(--color-accent-maps)]" aria-hidden="true" />
-                      <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
-                      Google Maps
-                    </a>
-                    <a
-                      href="https://waze.com/ul?a=share_drive&locale=pt-BR&sd=f-ZLvuNfPWI30EjEHQ-sd&env=row&utm_source=waze_app&utm_campaign=share_drive"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 flex items-center justify-center gap-2 bg-brand-medium hover:bg-brand-cream hover:text-brand-dark text-brand-cream text-xs sm:text-sm font-semibold py-3 px-3 rounded-xl transition-all shadow-sm hover:shadow active:scale-[0.98]"
-                    >
-                      <span className="inline-flex h-2 w-2 rounded-full bg-[var(--color-accent-waze)]" aria-hidden="true" />
-                      <Compass size={15} strokeWidth={1.75} aria-hidden="true" />
-                      Waze GPS
-                    </a>
-                  </div>
-                </div>
-              ) : (
-                <div className="relative z-10 flex flex-col gap-2">
-                  <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activeAttraction.name + ", Pirenópolis, Goiás")}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full flex items-center justify-center gap-2 bg-brand-cream text-brand-dark hover:bg-brand-light text-xs sm:text-sm font-semibold py-3.5 px-4 rounded-xl transition-all shadow-sm hover:shadow active:scale-[0.98]"
-                    id="btn-rotas"
-                  >
-                    <ExternalLink size={15} strokeWidth={1.75} aria-hidden="true" />
-                    Ver rotas
-                  </a>
-                </div>
-              )}
-
-            </div>
-
-            {/* Quick Location Tip */}
-            <div className="bg-brand-cream/80 p-4 rounded-2xl border border-brand-dark/10 text-xs text-brand-dark/80 font-normal leading-relaxed">
-              <strong>Dica do JK:</strong> Ao se hospedar, você estará na rota direta para as principais cachoeiras do município, sem precisar cruzar o trânsito interno da cidade nos dias de feriado.
-            </div>
-          </div>
-
+            ) : (
+              <div className="mt-7 pt-6 border-t border-brand-cream/15">
+                <a
+                  href={locationWhatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 rounded-full bg-brand-cream hover:bg-brand-light text-brand-dark text-sm font-semibold px-5 py-3 transition-colors"
+                  id="location-whatsapp-cta"
+                >
+                  <MessageCircle
+                    size={17}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                  <span>Consultar localização pelo WhatsApp</span>
+                </a>
+              </div>
+            )}
+          </ProgressiveReveal>
         </div>
       </div>
-    </motion.section>
+    </section>
   );
 };

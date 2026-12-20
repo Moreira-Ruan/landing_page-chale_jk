@@ -100,3 +100,455 @@ Ordem na galeria única: **1–7** (`CHALE_HOJE_ITEMS`, fotos recentes de outubr
 - **Dependentes do deploy na Vercel:** confirmar em produção após publicar que `https://www.chalejkpiri.com.br/privacidade` (abertura direta e recarregamento), `https://www.chalejkpiri.com.br/robots.txt` e `https://www.chalejkpiri.com.br/sitemap.xml` respondem com os respectivos conteúdos esperados (e sem devolver o HTML da home).
 - **Validação no navegador (`localhost` ou celular real a `393 px` e `430 px`):** abrir a galeria completa, ampliar as imagens substituídas, conferir a hero em desktop e mobile sem imagens quebradas ou requisições 404, testar swipe nos dois sentidos, bloqueio de abertura acidental após arraste, bloco “Conheça o Chalé JK”, `/privacidade` e reprodução do drone.
 - Alterações locais mantidas para revisão antes de `git commit`, `git push` e deploy.
+
+
+---
+
+## Fase 2 — Preparação de Arquitetura Comercial e Infraestrutura de Reservas (Branch `feature/reservas`)
+- **Início da Fase 2:** transição do site institucional de acompanhamento de obra para site comercial de hospedagem (acomodação única) com consultas de disponibilidade e reservas via WhatsApp.
+- **Isolamento Git:** trabalho isolado na branch local `feature/reservas`, preservando integralmente as remoções das fotos antigas da obra e a adição das 10 novas imagens WebP feitas pelo proprietário. Sem commit, push, merge ou deploy nesta etapa.
+- **Stack preservada:** React 19, TypeScript, Vite 6, Tailwind CSS 4, Motion, Embla Carousel, Lucide React, Vercel Analytics e Vercel Speed Insights. Nenhuma dependência nova foi instalada.
+
+### Arquitetura e Organização dos Dados
+Substituídos os antigos `src/data.ts` e `src/types.ts` por módulos especializados sem duplicação:
+- **`src/types/`:** `accommodation.ts` (`ConfirmationStatus`, `ConfirmableValue<T>`, `Accommodation`, `AmenityItem`, `Attraction`, `FaqItem`, `Milestone`), `gallery.ts` (`GalleryItem`, `MediaType`), `booking.ts` (`BookingPricingConfig`, `BlockedPeriod`, `SpecialRate`, `BookingInquiryInput`, `BookingValidationResult`, `PriceEstimateResult`, `ExtraService`), `promotion.ts` (`PromotionCampaign`, `PromotionStatus`, `PromotionSeo`) e `index.ts`.
+- **`src/config/`:**
+  - `site.ts`: fonte única de dados verificados do Chalé JK (`Joel Júnior`, `Pirenópolis/GO`, domínio `https://www.chalejkpiri.com.br`, Instagram, `wa.link/h1aq0t`, Google Maps, Waze, crédito `GDR Tech`). Campos não confirmados (`whatsappDirectNumber`, `email`, `exactAddress`, `businessHours`) mantidos como `null`.
+  - `features.ts`: controle central de funcionalidades com `resolveEffectiveFeatures()` impedindo estados contraditórios. Todos os recursos comerciais (`bookingsEnabled`, `availabilityInquiryEnabled`, `showPrices`, `autoPriceCalculationEnabled`, `promotionsEnabled`, `extrasEnabled`, `reviewsEnabled`, `showExactLocation`, `externalCalendarEnabled`) permanecem **desativados** (`siteMode: 'pre-launch'`). Nenhum seletor de fases ou barra administrativa foi adicionado.
+  - `booking.ts`: configuração de fuso `America/Sao_Paulo`, `weekendDays: [5, 6]`, valores monetários em centavos inteiros (todos `null` até confirmação).
+- **`src/data/`:** `accommodation.ts`, `amenities.ts` (10 categorias com distinção entre `confirmed`, `pending` e `unavailable`, preparado para destaque de até 8 itens + lista completa), `gallery.ts` (exclusivamente as 10 novas fotos da acomodação), `location.ts`, `faq.ts`, `promotions.ts` (modelo em rascunho `reveillon-em-pirenopolis` para Réveillon 2027 com `status: 'draft'`), `extras.ts` (vazio tipado) e `milestones.ts` (preservado temporariamente durante a transição).
+- **`src/utils/`:**
+  - `dates.ts`: aritmética de calendário `YYYY-MM-DD` sem desvio UTC, fuso `America/Sao_Paulo`, validação de datas passadas, mesmo dia, saída anterior, estadia mínima e sobreposição de bloqueios com **saída exclusiva** (`[startDate, endDate)`).
+  - `currency.ts`: formatação em centavos inteiros (nunca retorna `R$ 0,00` para tarifa ausente) e cálculo de estimativa/campanhas retornando `{ available: false }` quando faltam tarifas ou o recurso está desativado.
+  - `whatsapp.ts`: gerador de mensagens e URLs para consultas geral, disponibilidade, campanha e extras; usa `https://wa.me/{numero}?text=...` quando `whatsappDirectNumber` for preenchido e preserva `https://wa.link/h1aq0t` enquanto pendente.
+
+### Correção de Referências de Imagens
+- Removidas todas as 22 referências quebradas às imagens antigas da obra (`galeria-*.webp`).
+- Galeria temporária em `src/data/gallery.ts` e `src/components/ProjectDetails.tsx` atualizada com exclusivamente as 10 novas fotos WebP presentes em `src/assets/`: `fachada.webp`, `deck_madeira.webp`, `sala.webp`, `espaco_interno.webp`, `cozinha.webp`, `escada.webp`, `quarto.webp`, `vista_quarto.webp`, `banheiro.webp` e `hidromassagem.webp`, com legendas factuais baseadas em inspeção visual e `fit: 'contain'` para preservar o enquadramento vertical `3024×4032`.
+- Preservados `src/assets/logo.webp`, `public/favicon.png` e `public/background.webp` (`1600×1200`) na hero e nos metadados Open Graph/Twitter sem 404. Nenhum arquivo de imagem foi renomeado, redimensionado ou comprimido nesta etapa.
+
+### Informações Pendentes do Proprietário
+- Consolidado o checklist completo em `PENDENCIAS_PROPRIETARIO.md` na raiz do repositório, separado por categorias e destacando os itens indispensáveis para a abertura comercial das reservas.
+
+### Validações Executadas na Fase 2 (Etapa 1)
+- `npm run lint` (`tsc --noEmit`): **Passou** (0 erros).
+- `npm run build` (`vite build`): **Passou** em `1.32s` sem erros nem warnings de assets ausentes (todos os 10 WebP novos + `logo.webp` empacotados em `dist/assets/`).
+- **Testes unitários dos utilitários (`npx tsx`):** **11/11 passaram** (mesmo dia, saída anterior à entrada, datas passadas, períodos consecutivos com saída exclusiva, sobreposição de bloqueios, virada de mês e ano bissexto, virada de ano, tarifas ausentes sem `R$ 0,00`, campanha em rascunho/desativada, coerência de feature flags, geração de URL WhatsApp com fallback `wa.link` e com `wa.me`).
+- **Verificação HTTP local (`vite preview` em `127.0.0.1:4173`):** **HTTP 200** confirmado em `/`, `/privacidade`, `/privacidade/`, `/robots.txt`, `/sitemap.xml`, `/background.webp`, `/favicon.png` e em todos os 13 arquivos gerados em `dist/assets/`.
+- **Observação:** o navegador Chrome com depuração remota segue indisponível neste ambiente, ficando a inspeção visual interativa (menu mobile, carrossel e console do navegador) para conferência direta no navegador local.
+
+### Próximas Etapas
+1. Coletar e confirmar presencialmente com Joel Júnior os dados listados em `PENDENCIAS_PROPRIETARIO.md`.
+2. Executar a etapa dedicada de otimização/redimensionamento das 10 novas imagens WebP (atualmente entre 6,2 MB e 10,6 MB cada, totalizando ~86,7 MB em `dist/assets/`).
+3. Implementar o redesenho visual comercial da Fase 2: substituir textos de construção, ativar seção de comodidades confirmadas, componente de consulta de disponibilidade/WhatsApp e, quando confirmado, a campanha do Réveillon 2027.
+
+
+---
+
+## Fase 2 (Etapa 2) — Otimização Profissional de Imagens e Galeria Responsiva
+- **Preservação dos originais:** as 10 fotografias WebP originais (`3024×4032`, orientação vertical, 82,56 MB / 86.573.192 bytes no total) foram copiadas integralmente para `../midias_novas/originais_webp/`, com integridade verificada por comparação de hashes SHA-256, sem sobrescrever arquivos existentes e sem alterar os `.HEIC`, `.png`, `src/assets/logo.webp`, `public/background.webp` ou `public/favicon.png`.
+- **Dependência adicionada:** `sharp` em `devDependencies` (`package.json`).
+- **Script reutilizável (`scripts/optimize-images.mjs` + `npm run images:optimize`):** lê sempre os originais preservados em `../midias_novas/originais_webp/` (sem recomprimir saídas já otimizadas), aplica `.rotate()`, conversão para `sRGB`, redimensionamento com kernel `Lanczos3` (`fit: 'inside'`, `withoutEnlargement: true`) e remoção de metadados (EXIF/GPS), gerando 30 arquivos em `src/assets/images/accommodation/` (`-600.webp` q=82, `-1080.webp` q=85, `-1800.webp` q=88). O processamento não é obrigatório no build da Vercel, e os 10 originais pesados foram removidos de `src/assets/` após validação.
+
+### Tabela Comparativa das Fotografias Otimizadas
+
+| Fotografia | Original (`3024×4032`) | Small (`600×800`) | Medium (`1080×1440`) | Large (`1800×2400`) |
+|---|---|---|---|---|
+| `banheiro` | 9,38 MB (9.830.586 B) | 70,4 KB | 236,8 KB | 661,1 KB |
+| `cozinha` | 8,44 MB (8.850.402 B) | 68,8 KB | 224,2 KB | 613,9 KB |
+| `deck-madeira` | 9,67 MB (10.140.346 B) | 107,6 KB | 337,8 KB | 865,0 KB |
+| `escada` | 9,01 MB (9.450.396 B) | 72,8 KB | 235,0 KB | 626,0 KB |
+| `espaco-interno` | 7,14 MB (7.490.104 B) | 50,2 KB | 155,1 KB | 417,1 KB |
+| `fachada` | 8,06 MB (8.455.504 B) | 81,8 KB | 248,4 KB | 626,8 KB |
+| `hidromassagem` | 5,95 MB (6.243.804 B) | 47,4 KB | 143,2 KB | 382,0 KB |
+| `quarto` | 10,16 MB (10.657.182 B) | 90,6 KB | 276,9 KB | 727,4 KB |
+| `sala` | 7,21 MB (7.562.354 B) | 61,2 KB | 185,4 KB | 483,4 KB |
+| `vista-quarto` | 7,53 MB (7.892.514 B) | 60,7 KB | 179,5 KB | 472,2 KB |
+
+- **Totais:**
+  - Peso total original (10 arquivos): **82,56 MB** (86.573.192 bytes)
+  - Peso total Small (`600×800`): **0,69 MB** (728.628 bytes)
+  - Peso total Medium (`1080×1440`): **2,17 MB** (2.275.616 bytes)
+  - Peso total Large (`1800×2400`): **5,74 MB** (6.015.894 bytes)
+  - Peso total final dos 30 arquivos otimizados: **8,60 MB** (9.020.138 bytes)
+  - **Redução percentual em disco:** **89,58%**
+
+### Arquitetura Responsiva e Galeria (`ResponsiveImage`, `gallery.ts`, `ProjectDetails.tsx`)
+- Criado `src/components/ResponsiveImage.tsx` com suporte nativo a `src`, `srcSet`, `sizes`, `alt`, `width`, `height`, `loading`, `decoding`, `fetchPriority`, `className`, `objectFit` e `objectPosition`.
+- Atualizados `src/types/gallery.ts` e `src/data/gallery.ts` com importações estáticas das 30 variantes (`sources: { small, medium, large }`), `slug`, `width: 1080`, `height: 1440`, `objectPosition`, `featured` e `order`.
+- Em `src/components/ProjectDetails.tsx`, os cards foram ajustados de `aspect-[4/3]` para **`aspect-[3/4]`** com `objectFit="cover"`, eliminando barras laterais; utilizam `loading="lazy"`, `decoding="async"` e `srcSet` apenas com `600w` e `1080w` (`sizes` coerente com 1/2/3 colunas). A variante `1800w` é carregada exclusivamente sob demanda ao abrir o modal (com `objectFit="contain"`).
+- Preservados temporariamente `public/background.webp` na hero/Open Graph, `logo.webp`, `favicon.png` e todas as configurações comerciais e textos atuais.
+
+### Validações Executadas (Etapa 2)
+- `npm run images:optimize`: **Passou** (30 arquivos gerados com sucesso a partir dos originais em `../midias_novas/originais_webp/`).
+- `npm run lint` (`tsc --noEmit`): **Passou** (0 erros).
+- `npm run build` (`vite build`): **Passou** em `1.02s`, sem erros e sem imagens originais de alta resolução no `dist/assets/`.
+- **Inspeção visual direta das saídas:** verificadas amostras (`fachada-600.webp`, `deck-madeira-1080.webp`, `hidromassagem-1800.webp`), confirmando orientação vertical 3:4, fidelidade cromática e preservação de texturas de madeira, vegetação, reflexos e sombras.
+- **Verificação HTTP local (`vite preview` em `127.0.0.1:4173`):** **HTTP 200** em `/`, `/privacidade`, `/privacidade/`, `/robots.txt`, `/sitemap.xml`, `/background.webp`, `/favicon.png` e nos **33 arquivos** de `dist/assets/` (0 falhas).
+- **Testes unitários dos utilitários (`npx tsx`):** **11/11 passaram**.
+- **Limitação encontrada:** o navegador Chrome com depuração remota continua indisponível neste ambiente; portanto, a inspeção visual interativa e o monitoramento de requisições de rede nas larguras `360px`, `390px`, `430px`, `768px`, `1024px`, `1440px` e `1920px` não foram executados por navegador automatizado e permanecem para validação manual no navegador local.
+
+
+---
+
+## Fase 2 (Etapa 3) — Redesign Visual do Header e Hero Section
+- **Header (`src/components/Header.tsx`):**
+  - Layout desktop reorganizado em grid simétrico (`md:grid-cols-[1fr_auto_1fr]`) para centralização real do logotipo na viewport, com altura de `76px` no mobile e `96px` no desktop.
+  - Navegação atualizada para **Início**, **O Chalé** (`/#por-dentro-do-projeto`), **Localização** (`/#localizacao`) e **Dúvidas** (`/#faq`), removendo referências à obra e mantendo indicação discreta de seção ativa via `IntersectionObserver`.
+  - Transição suave durante a rolagem para fundo creme levemente translúcido (`bg-brand-cream/90 backdrop-blur-md`) com sombra sutil.
+  - CTA comercial condicional via `EFFECTIVE_FEATURES.availabilityInquiryEnabled` e `buildWhatsAppUrl({ type: 'general' })`: exibe **Falar pelo WhatsApp** (`MessageCircle`) enquanto a consulta estiver desativada, preparado para alternar para **Consultar disponibilidade** (`CalendarDays`) quando habilitada.
+  - Menu mobile preserva animações com `AnimatePresence`, fechamento por `Escape` com restauração de foco, áreas de toque `>= 44×44px`, bloqueio de rolagem no `body` enquanto aberto e Instagram como link secundário discreto.
+- **Hero Section (`src/components/HeroSection.tsx`, `src/data/gallery.ts`):**
+  - Removidos visualmente barra de progresso, 90%, capacete, badges/status de construção e avisos de reservas fechadas.
+  - Comunicação editorial centralizada: eyebrow `CHALÉ JK · PIRENÓPOLIS, GO`, H1 único `Seu refúgio a dois em Pirenópolis` (com *Pirenópolis* em itálico serifado, `clamp(2.375rem, 4.8vw, 4.75rem)`, `[text-wrap:balance]`) e subtítulo `Uma cabana cercada pela natureza, a apenas 5 minutos de carro do Centro Histórico.`.
+  - Art direction responsiva com `<picture>` + `<source media="(max-width: 767px)">`: mobile exibe as variantes otimizadas verticais da fachada (`HERO_MOBILE_SOURCES` de `src/data/gallery.ts`, `600w / 1080w / 1800w`) com `object-[50%_42%]`; desktop preserva `public/background.webp` (`1600×1200`) com `object-[50%_28%]`, `loading="eager"`, `decoding="async"` e `fetchPriority="high"`, sem downloads duplicados.
+  - Overlay calibrado (radial escuro central + gradiente vertical suave) para legibilidade mantendo cores naturais da fotografia; altura `min-h-[82svh]` no mobile e `md:min-h-[84vh] md:max-h-[880px]` no desktop.
+  - Dois CTAs: principal condicional (`Falar pelo WhatsApp` em fundo creme e texto verde escuro, sem verde fluorescente) e secundário (`Conhecer o chalé` com `ArrowDown` para `#por-dentro-do-projeto`).
+  - Motion respeitando `prefers-reduced-motion`: escala única da fotografia (`1.035 → 1` em `1,55s`) e entrada escalonada suave de eyebrow, título, subtítulo e CTAs (`[0.22, 1, 0.36, 1]`).
+- **Escopo preservado:** galeria, linha do tempo, localização, FAQ, rodapé, política de privacidade, configurações comerciais e arquivos de imagem não foram alterados.
+- **Validações executadas:**
+  - `npm run lint` (`tsc --noEmit`): **Passou** (0 erros).
+  - `npm run build` (`vite build`): **Passou** em `1.01s`.
+  - **Limitação:** sem navegador Chrome com depuração remota neste ambiente, a conferência visual nos viewports `360×800` até `2560×1440`, rede de `<picture>` e `prefers-reduced-motion` permanece pendente de inspeção manual no navegador local.
+
+
+---
+
+## Fase 2 (Etapa 4) — Seção Comercial da Acomodação (`AccommodationSection.tsx`)
+- **Substituição de `ProjectDetails.tsx` por `src/components/AccommodationSection.tsx` (`id="o-chale"`):**
+  - Removidos da interface pública toda a linha do tempo de construção (`MILESTONES` / `src/data/milestones.ts`), indicadores de progresso de obra, datas de acompanhamento e descrições construtivas.
+  - Âncoras atualizadas para `#o-chale` em `Header.tsx`, `HeroSection.tsx` e `Footer.tsx`, mantendo em `App.tsx` compatibilidade com hashes legados (`#por-dentro-do-projeto`, `#galeria-chale`, `#evolucao-da-obra`) redirecionando o scroll para `#o-chale`.
+  - Copy editorial aplicada: eyebrow `O CHALÉ`, título `Conheça o Chalé JK` e introdução curta destacando madeira, pedra e painéis de vidro em contato com a natureza.
+- **Ordem e seleção das 10 fotografias (`src/data/gallery.ts`):**
+  - Ordem completa: `1. hidromassagem`, `2. fachada`, `3. deck-madeira`, `4. cozinha`, `5. vista-quarto`, `6. quarto`, `7. sala`, `8. espaco-interno`, `9. banheiro`, `10. escada`, com `objectPosition` calibrado individualmente e `MOSAIC_FEATURED_SLUGS` para seleção declarativa sem duplicação.
+- **Mosaico Desktop (`>= 1024px`):**
+  - Grid `2fr / 3fr` (`h-[490px] xl:h-[540px]`, espaçamento `12px`, `rounded-2xl`) com `hidromassagem` à esquerda (2 linhas) e 4 fotos à direita (`fachada`, `deck-madeira`, `cozinha`, `vista-quarto`), todas usando `ResponsiveImage` (`600w` e `1080w`, `objectFit="cover"`, `loading="lazy"`), hover apenas em dispositivos com ponteiro (`@media(hover:hover)`) e botão `Ver todas as fotos` (`LayoutGrid`) sobreposto no canto inferior direito da última foto.
+- **Carrossel Mobile (`< 1024px`):**
+  - Embla Carousel sem autoplay, 1 slide por vez (`100%` de largura, `aspect-[3/4]`, sem vizinho visível), contador discreto `1 / 10`, setas acessíveis (`>= 44×44px`) e botão único `Ver todas as fotos` abaixo da fotografia. Montagem condicional desktop/mobile evita imagens duplicadas no DOM.
+- **Galeria Completa e Modal Individual:**
+  - `Ver todas as fotos` abre camada de tela cheia (`Fotos do Chalé JK`, contagem `10 fotos`, grid `2/3/4` colunas).
+  - Modal individual em fundo escuro próximo ao preto (`object-fit: contain`), carregando `1800w` sob demanda e pré-carregando apenas a foto imediatamente anterior e seguinte enquanto aberto. Suporta setas do teclado, `Escape`, swipe mobile, bloqueio de rolagem no `body`, restauração de foco e retorno fiel à galeria completa ou à página principal.
+- **Validações:** `npm run lint` e `npm run build` passaram sem erros (`1.05s`). Inspeção visual interativa em navegador permanece pendente pela indisponibilidade de Chrome com depuração remota neste ambiente.
+
+
+---
+
+## Fase 2 (Etapa 4b) — Correção Estrutural do Mosaico Desktop e Refinamentos
+- **Causa identificada do overflow em desktop (observado em `1559×975`):** os itens internos do CSS Grid (`#accommodation-mosaic` e o sub-grid 2×2 da direita) estavam sem `min-w-0` / `min-h-0` e com `<ResponsiveImage>` em fluxo normal portando atributos intrínsecos `width={1080} height={1440}` (3:4). Pelo comportamento padrão de `min-height: auto` no CSS Grid, as dimensões intrínsecas verticais das imagens empurravam a altura das linhas além do container fixo, causando invasão sobre a seção `#localizacao`.
+- **Correções estruturais (`src/components/AccommodationSection.tsx`):**
+  - Container do mosaico atualizado para `grid-cols-[minmax(0,2fr)_minmax(0,3fr)] grid-rows-[minmax(0,1fr)]` com altura responsiva `h-[clamp(450px,37vw,580px)]` (~450 px em `1024px`, ~576 px em `1559px`, máximo `580px` em telas amplas).
+  - Sub-grid secundário com `grid-cols-[minmax(0,1fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_minmax(0,1fr)] min-w-0 min-h-0 h-full`.
+  - Todas as células com `relative min-w-0 min-h-0 overflow-hidden` e todas as `<ResponsiveImage>` com `position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover`, impedindo que a proporção intrínseca da imagem determine a altura das linhas.
+  - Espaçamento da seção `#o-chale` calibrado para `pt-14 pb-14 sm:pt-16 sm:pb-16 lg:pt-20 lg:pb-20` (respiro natural de 56 px no mobile e 80 px no desktop antes de `#localizacao`).
+- **Enquadramento (`src/data/gallery.ts`):** `objectPosition` da fotografia principal (`hidromassagem`) ajustado de `50% 62%` para **`50% 78%`**, reduzindo o teto na composição e destacando a banheira, a abertura de vidro e a vista da natureza.
+- **Copy da seção:** atualizada para *"Madeira, pedra e grandes painéis de vidro integram os ambientes à paisagem natural de Pirenópolis."* com `[text-wrap:pretty]` e `max-w-xl`.
+- **Camadas e visualizador individual:** galeria completa elevada para `z-50` e visualizador individual para `z-[60]` (ambos acima do `Header` `z-40`), com fundo opaco `bg-[#111310]` no visualizador para eliminar transparência da página atrás da foto. Carrossel mobile preservado integralmente.
+- **Validações:** `npm run lint` e `npm run build` passaram sem erros (`1.03s`). A medição de `getBoundingClientRect()` em navegador nas resoluções `1024×768` a `2560×1440` permanece pendente neste ambiente por ausência de Chrome com depuração remota.
+
+
+---
+
+## Fase 2 (Etapa 4c) — Crossfade Real e Decodificação no Visualizador Ampliado (`PhotoLightbox.tsx`)
+- **Causa da troca brusca:** a fotografia anterior era desmontada imediatamente na troca de `key`, sem camada inferior persistente e sem `HTMLImageElement.decode()`, além de o preload usar apenas `window.innerWidth` sem considerar `devicePixelRatio` e `sizes`.
+- **Solução (`src/components/PhotoLightbox.tsx`, integrado em `src/components/AccommodationSection.tsx`):**
+  - **Crossfade em duas camadas:** durante a troca, a foto anterior (`previousIndex`) permanece estática como camada inferior (`opacity: 1`) enquanto a nova foto (`activeIndex`) dissolve sobre ela de `opacity: 0 → 1` em `400 ms` (`[0.4, 0, 0.2, 1]`), removendo a camada inferior somente ao concluir (`onAnimationComplete`).
+  - **Abertura/fechamento exclusivos do modal:** fundo `#111310` e escala `0.975 → 1` (`320 ms` na abertura) / `1 → 0.985` (`250 ms` no fechamento) ocorrem apenas ao abrir/fechar o visualizador, sem repetir na navegação. Título atualiza em `200 ms` sincronizado com `activeIndex`.
+  - **Preload e decodificação:** `resolveTargetLightboxSrc()` calcula a mesma variante (`1080w` ou `1800w`) considerando viewport (`96vw`/`85vw`) e `devicePixelRatio`, garantindo correspondência exata entre preload e `<img>`. `ensureDecoded()` usa `HTMLImageElement.decode()` antes de iniciar o crossfade e pré-carrega apenas as fotos imediatamente anterior e seguinte enquanto o modal está aberto, limpando o cache ao fechar.
+  - **Navegação rápida e swipe mobile:** `requestIdRef` descarta carregamentos obsoletos priorizando a intenção mais recente; indicador discreto só aparece acima de `350 ms`. Gestos horizontais (`> 48 px`) ignoram multi-toque (preservando zoom nativo) e respeitam `prefers-reduced-motion`.
+- **Validações:** `npm run lint` e `npm run build` passaram (`1.00s`). Testes visuais em navegador (trocas rápidas, conexão lenta, swipe e `prefers-reduced-motion`) permanecem pendentes pela ausência de Chrome com depuração remota neste ambiente.
+
+
+---
+
+## Fase 2 (Etapa 5) — Seção de Comodidades Reais e Modal Completo
+- **Aprovação da etapa anterior:** galeria fotográfica e visualizador ampliado testados e aprovados em dispositivo móvel físico pelo responsável pelo projeto.
+- **Informações reais confirmadas e atualizadas na modelagem (`src/data/amenities.ts`, `src/data/accommodation.ts`, `src/types/accommodation.ts`):**
+  - Confirmados: cama king size, enxoval, ar-condicionado (apenas função de refrigeração), Wi-Fi de alta velocidade, Smart TV com streaming, cooktop (identificador alterado de `cooktop-inducao` para `cooktop`), utensílios de cozinha, banheira de hidromassagem, deck de madeira, rede suspensa, espaço para fogueira (acesso pela escada do deck), vista para a natureza e estacionamento privativo.
+  - Itens que estavam agrupados foram separados em entradas independentes (`cama-king-size` e `enxoval`; `cooktop` e `utensilios-cozinha`; `deck-madeira`, `rede-suspensa` e `espaco-fogueira`).
+  - Acessibilidade registrada em `ACCOMMODATION.accessibility` (`status: 'unavailable'`) e em `ACCESSIBILITY_INFO` (o chalé possui escadas e não dispõe de acesso integral sem degraus, inclusive para a fogueira), sem tratá-la como comodidade disponível.
+  - `ExtraService` (`src/types/booking.ts`) expandido com `imageUrl`, `requiresScheduling`, `minimumNoticeHours` e `order`, mantendo `src/data/extras.ts` vazio e funcionalidades comerciais desativadas em `src/config/features.ts`.
+- **Interface (`src/components/AmenitiesSection.tsx`, `src/components/AmenitiesModal.tsx`, `src/components/AmenityIcon.tsx`):**
+  - Seção `#comodidades` inserida após `AccommodationSection` e antes de `LocationSection`, alinhada em `max-w-[1240px]` com divisória discreta e copy *“Conforto em cada detalhe”*.
+  - Grid com 8 destaques ordenados (`Cama king size`, `Hidromassagem`, `Ar-condicionado`, `Wi-Fi de alta velocidade`, `Cozinha com cooktop`, `Rede suspensa` com SVG padrão Lucide, `Área de fogueira`, `Estacionamento privativo`), `4×2` no desktop e `2×4` no mobile, sem cards nem badges.
+  - Botão **Ver todas as comodidades** (`Plus`) abre `AmenitiesModal` (`role="dialog"`, `aria-modal="true"`, focus trap, `Escape`, bloqueio de scroll, restauração de foco, centralizado no desktop e tela cheia com safe-area no mobile) exibindo apenas categorias e itens confirmados + bloco informativo **Informações sobre o acesso** ao final.
+  - Link **Comodidades** (`/#comodidades`) adicionado ao `Header.tsx` mantendo centralização do logotipo e breakpoints responsivos para 5 itens.
+- **Documentação:** `PENDENCIAS_PROPRIETARIO.md` atualizado removendo itens já respondidos e mantendo pendências específicas (aquecimento da hidromassagem, itens do enxoval, eletrodomésticos, itens de banho, fornecimento de lenha, assinaturas de streaming, cobertura do estacionamento e serviços adicionais).
+- **Validações:** `npm run lint` e `npm run build` passaram sem erros (`1.04s`). Inspeção visual em navegador (`360px` a `1920px`) permanece pendente neste ambiente pela indisponibilidade de Chrome com depuração remota.
+
+
+---
+
+## Fase 2 (Etapa 6) — Sistema de Consulta de Hospedagem (WhatsApp + Airbnb)
+- **Dados comerciais confirmados (`src/config/site.ts`, `src/data/accommodation.ts`, `src/data/amenities.ts`):**
+  - Acomodação exclusiva para casais: `2 adultos`, `1 quarto`, `1 cama king size`, `1 banheiro`, `Espaço inteiro`.
+  - WhatsApp oficial cadastrado: `+55 62 99260-0095` (`5562992600095`), preservando `https://wa.link/h1aq0t` apenas como fallback.
+  - URL oficial do Airbnb cadastrada sem parâmetros de rastreamento: `https://www.airbnb.com.br/rooms/1838357965560157052`.
+  - Registrado em `src/data/amenities.ts` o item planejado `varal-luzes-fogueira` com `status: 'pending'` até confirmação da instalação.
+- **Ativação controlada (`src/config/features.ts`):**
+  - `ENABLE_COMMERCIAL_INQUIRY = IS_LOCAL_DEV` ativa automaticamente em desenvolvimento (`vite dev`) o modo comercial, a consulta guiada de disponibilidade, o canal WhatsApp (`whatsappChannelEnabled`) e o canal Airbnb (`airbnbChannelEnabled`), mantendo desativados preços, cálculos automáticos, pagamentos, confirmações automáticas, campanhas, extras, avaliações e calendário externo.
+  - Em build de produção (`vite build`), a flag permanece protegida como `'pre-launch'` até que todas as seções (Localização, FAQ, Rodapé) sejam atualizadas; para publicar a consulta comercial em produção, basta definir `ENABLE_COMMERCIAL_INQUIRY = true`.
+- **Dependência adicionada:** `react-day-picker` (`^10.0.3`, com localização `ptBR` de `react-day-picker/locale`) para seleção acessível de intervalos de datas sem desvios UTC (`America/Sao_Paulo`).
+- **Componentes criados e integrados (`BookingSection.tsx`, `BookingBar.tsx`, `BookingCalendar.tsx`, `BookingSummaryModal.tsx`):**
+  - Barra `#reservas` posicionada após a Hero Section (sobreposição discreta `md:-mt-11` no desktop; compacta e sem cobrir CTAs no mobile), com Entrada, Saída, Hóspedes fixo (`2 adultos`), botão `Consultar disponibilidade` e link discreto `Ver no Airbnb`.
+  - Calendário com 2 meses no desktop (popover ancorado) e tela cheia no mobile com safe-area, datas passadas bloqueadas, validação de 1+ noite, suporte a `blockedPeriods` futuros (iCal) e botões `Limpar datas` / `Aplicar datas`.
+  - Modal de resumo *“Sua estadia no Chalé JK”* exibindo Entrada, Saída, Duração (singular/plural), `2 adultos`, opção `Editar datas`, botão principal `Consultar pelo WhatsApp` e secundário `Ver disponibilidade no Airbnb`, sem preços ou formulários pessoais.
+  - Header e Hero atualizados para rolar suavemente até `#reservas` quando `availabilityInquiryEnabled` estiver ativo, mantendo o fallback geral de WhatsApp quando desativado.
+- **Utilitários (`src/utils/whatsapp.ts`, `src/utils/airbnb.ts`, `src/utils/dates.ts`):**
+  - Mensagem do WhatsApp padronizada para consulta a dois com `DD/MM/AAAA`, singular/plural e codificação única via `wa.me/5562992600095`.
+  - `buildAirbnbUrl` gera link com `check_in=AAAA-MM-DD`, `check_out=AAAA-MM-DD` e `adults=2` via `URLSearchParams`.
+- **Pendências registradas em `PENDENCIAS_PROPRIETARIO.md`:** tarifas de semana/fim de semana/feriados, diferença de preços entre WhatsApp e Airbnb, controle de disponibilidade entre canais, taxas, horários de check-in/out, cancelamento, sinal, estadia mínima e instalação do varal de luzes na fogueira.
+- **Validações:**
+  - `npm run lint` e `npm run build` passaram (`1.30s`).
+  - Testes unitários (`npx tsx`): **12/12 passaram** (incluindo 1 noite, múltiplas noites, virada de mês/ano, data passada, mesmo dia, saída anterior, mensagem do WhatsApp, URL do Airbnb e proteção das feature flags em produção).
+  - **Limitação:** sem acesso a navegador Chrome com depuração remota neste ambiente, a validação visual nas resoluções `360px` a `1920px` e o teste real de abertura do link do Airbnb com parâmetros `check_in`/`check_out` no navegador permanecem pendentes de conferência manual no navegador local.
+
+
+---
+
+## Fase 2 (Etapa 6b) — Correção do Calendário Mobile (`createPortal`) e Mensagem WhatsApp UTF-8
+- **Causa do fechamento oculto no calendário mobile:** `BookingSection` possui `relative z-20` (e ancestral `motion.div`), criando um contexto de empilhamento inferior ao `Header` (`z-40`). Assim, mesmo com `z-[58]`, o modal mobile do calendário e o modal de resumo ficavam abaixo do cabeçalho fixo.
+- **Correções no calendário (`src/components/BookingCalendar.tsx`, `src/components/BookingSummaryModal.tsx`, `src/components/BookingSection.tsx`):**
+  - Calendário mobile em tela cheia (`z-[70]`, `h-[100dvh]`) e `BookingSummaryModal` (`z-[75]`) renderizados diretamente em `document.body` via `createPortal` (`react-dom`), preservando o popover ancorado no desktop.
+  - Cabeçalho fixo interno restaurado no mobile com título **Selecione suas datas**, botão **X** (`44×44px`, `aria-label="Fechar calendário"`, `safe-area-inset-top`) sempre clicável em qualquer estado, e resumo Entrada/Saída.
+  - Área central rolável (`flex-1 min-h-0 overflow-y-auto`) com **2 meses consecutivos empilhados verticalmente** (`numberOfMonths={2}`) no mobile.
+  - Rodapé fixo (`safe-area-inset-bottom`) com mensagens dinâmicas (`Selecione a data de entrada.`, `Selecione a data de saída.`, `30/12/2026 — 04/01/2027 · 5 noites`), botão **Aplicar datas** com `disabled` real até que o intervalo seja válido, e preservação de datas confirmadas (cancelar via `X`/`Escape` descarta rascunho; **Limpar datas** limpa o rascunho e exige confirmação explícita **Confirmar limpeza** para apagar datas já aplicadas).
+  - Bloqueio de rolagem no `body` com restauração de `scrollY`, focus trap e restauração de foco para `returnFocusRef`.
+- **Correção da mensagem WhatsApp (`src/utils/whatsapp.ts`):**
+  - Removidos integralmente todos os emojis para evitar caracteres de substituição (`U+FFFD`), adotando texto UTF-8 simples com negrito nativo (`*Entrada:*`, `*Saída:*`, `*Duração:*`, `*Hóspedes:*`), singular/plural (`1 noite`, `5 noites`) e codificação única com `encodeURIComponent` para `5562992600095`.
+- **Validações:** `npm run lint` e `npm run build` passaram (`1.32s`); testes unitários (`npx tsx`, **12/12**) validaram número oficial, acentuação, asteriscos, quebras de linha, ausência de `U+FFFD` e ausência de dupla codificação. A inspeção visual em navegador (`360×800` a `1559×975`) permanece pendente pela ausência de Chrome com depuração remota neste ambiente.
+
+
+---
+
+## Fase 2 (Etapa 6c) — Estado Controlado do Calendário, Faixa Contínua e Pré-visualização
+- **Integração com Airbnb validada:** o preenchimento automático das datas (`check_in`, `check_out`) e hóspedes (`adults=2`) no anúncio oficial do Airbnb foi testado e aprovado pelo responsável pelo projeto e permanece integralmente preservado.
+- **Causa da dessincronização no calendário (`useRange.js` do `react-day-picker` v10.0.3):** o `DayPicker` em `mode="range"` só opera como componente controlado quando `onSelect` é fornecido (`!onSelect` fazia o hook manter `internallySelected` paralelo ao `draftCheckIn`/`draftCheckOut`), além de `onDayClick` rodar junto e de classes genéricas de `hover` sobrescreverem o fundo de dias selecionados.
+- **Correções (`src/components/BookingCalendar.tsx`, `src/index.css`):**
+  - Substituído `onDayClick` por um único handler controlado via `onSelect` (`handleRangeSelect`), mantendo `draftCheckIn` e `draftCheckOut` como fonte única de verdade e aplicando modificadores controlados (`jkSelected`, `jkStartWithRange`, `jkMiddle`, `jkEnd`, `jkPreviewEnd`).
+  - **Pré-visualização dinâmica (`hoveredDate`):** após selecionar a entrada e antes da saída, o hover sobre datas posteriores válidas destaca a faixa contínua e exibe a possível saída com contorno verde discreto (sem alterar `draftCheckOut`, sem habilitar `Aplicar datas` e sem marcar `aria-selected`). Limpa automaticamente ao sair do calendário, selecionar saída, reiniciar, limpar, trocar de mês ou fechar.
+  - **Faixa contínua e estados (`.jk-calendar` em `src/index.css`):** separação entre célula `td` (`::before` contínuo do centro da entrada ao centro da saída, cobrindo 100% nos dias intermediários) e botão circular (`40×40px`), indicador inferior no dia atual sem conflito com seleção, e hover restrito a `@media (hover: hover) and (pointer: fine)` preservando fundo verde escuro e texto claro ao passar o mouse sobre datas selecionadas.
+- **Validações:** `npm run lint` e `npm run build` passaram sem erros (`1.32s`). Os cenários interativos de mouse/toque no navegador (`30/12/2026 → 04/01/2027`, hover sobre entrada/saída, 1 noite, limpeza e movimento rápido) permanecem pendentes de conferência manual em `npm run dev` pela ausência de Chrome com depuração remota neste ambiente.
+
+
+---
+
+## Fase 2 (Etapa 7) — Arquitetura Reutilizável de Campanhas e Página Réveillon 2027
+- **Modelagem e dados (`src/types/promotion.ts`, `src/data/promotions.ts`, `src/utils/promotions.ts`):**
+  - Estrutura `PromotionCampaign` expandida com `theme` (`PromotionThemeCopy`), `moments` (`PromotionMoment[]`), `airbnbAvailable`, `minimumNights`, `depositPercentage`, `checkInTime`, `checkOutTime`, `specialRules` e `seo`.
+  - Campanha `reveillon-2027` (`slug: 'reveillon-em-pirenopolis'`) mantida em `status: 'draft'`, `capacity: 2`, `airbnbAvailable: false`, sem datas ou preços inventados.
+  - `resolveEffectivePromotionStatus()` aplica fuso `America/Sao_Paulo` (encerrando automaticamente campanhas cujo `checkOutDate` já chegou e respeitando janela `publishStartDate`/`publishEndDate` em `scheduled`).
+- **Prévia local protegida (`.env.local`, `src/config/features.ts`, `vercel.json`):**
+  - Adicionado `VITE_PREVIEW_PROMOTIONS=true` em `.env.local` (ignorado pelo Git). Em `features.ts`, `IS_PROMOTION_PREVIEW` exige `import.meta.env.DEV && VITE_PREVIEW_PROMOTIONS === 'true'`, garantindo bloqueio total de rascunhos em produção.
+  - `vercel.json` restrito às rotas explícitas `/` e `/privacidade`, impedindo que rascunhos ou URLs inexistentes sejam servidos como páginas válidas na Vercel.
+- **Componentes reutilizáveis:**
+  - `PromotionAnnouncement.tsx` (faixa discreta de topo em verde noturno + dourado champagne, desaparecendo na rolagem e oculta na página da campanha).
+  - `PromotionBanner.tsx` (banner horizontal 50/50 após `AmenitiesSection` com foto `deck-madeira` via `ResponsiveImage`).
+  - `PromotionPage.tsx` (carregada sob demanda via `React.lazy`), `PromotionHero.tsx`, `PromotionPackage.tsx` (tratando `active`, `sold_out` e `ended`, sem `R$ 0,00` e sem presumir Airbnb) e `PromotionFaq.tsx`.
+  - Seção *“Momentos para compartilhar”* usa fotos apenas para hidromassagem e deck, exibindo composição editorial com ícone `FlameKindling` para *Noites ao ar livre* sem foto falsa nem afirmação de lenha/varal instalados.
+- **WhatsApp (`src/utils/whatsapp.ts`):** mensagens específicas de campanha sem emojis e com negrito nativo, diferenciando pacote sem datas confirmadas e pacote com datas confirmadas.
+- **Documentação:** criado `GUIA_CAMPANHAS.md` na raiz e atualizados `PENDENCIAS_PROPRIETARIO.md` e `CONTEXTO_PROJETO.md`.
+- **Validações:** `npm run lint` e `npm run build` passaram (`1.35s`, chunk `PromotionPage-*.js` separado com `15.08 kB`); testes unitários (`npx tsx`, **10/10**) validaram todos os estados (`draft` em prévia vs produção, `scheduled`, `active`, `active` vencida, `sold_out`, `ended`) e geração de links WhatsApp/Airbnb. A inspeção visual em navegador (`npm run dev`) permanece pendente pela ausência de Chrome com depuração remota neste ambiente.
+
+
+---
+
+## Fase 2 (Etapa 8) — Migração Final da Comunicação para Hospedagem
+- **Auditoria e limpeza de conteúdo legado:**
+  - Removidos de `src/config/site.ts`, `index.html`, `metadata.json`, `src/App.tsx`, `src/data/faq.ts`, `src/components/InteractiveFaq.tsx`, `src/components/Footer.tsx` e `src/components/PrivacyPolicy.tsx` todas as referências públicas a obra em andamento, progresso de 90%, etapas da obra, inauguração, abertura futura de reservas e comodidades planejadas.
+  - Preservada em `src/App.tsx` a compatibilidade de redirecionamento de âncoras legadas (`#por-dentro-do-projeto`, `#galeria-chale`, `#evolucao-da-obra` → `#o-chale`) e mantido o item planejado `varal-luzes-fogueira` como `pending` em `src/data/amenities.ts`.
+- **Scrollspy do Header (`src/components/Header.tsx`, `src/App.tsx`):**
+  - Recebe `currentPath` do `App.tsx`; fora da home (`/privacidade`, `/reveillon-em-pirenopolis`), nenhum item do menu fica destacado.
+  - Na home, substituiu a leitura parcial de `IntersectionObserver` por um cálculo determinístico baseado em `getBoundingClientRect()` e na altura real do `#main-header` em `scroll`/`resize`, destacando corretamente **Início**, **O Chalé**, **Comodidades**, **Localização** e **Dúvidas**.
+- **Comodidades (`src/components/AmenitiesSection.tsx`):** descrição atualizada para *“Da cama king size à rede suspensa no deck, cada espaço convida você a desacelerar.”*, preservando o layout e os 8 destaques aprovados.
+- **Localização e privacidade (`src/components/LocationSection.tsx`, `src/config/site.ts`, `src/utils/whatsapp.ts`):**
+  - Seção `#localizacao` redesenhada em duas colunas editoriais alinhadas à esquerda: lista elegante *“Explore Pirenópolis”* (destinos públicos com ícone Lucide, tempo estimado e link de rota pública) à esquerda e bloco verde floresta *“Chalé JK Pirenópolis”* à direita.
+  - **Privacidade real:** removidos os links privados diretos de Google Maps e Waze do código-fonte e do bundle público (`googleMapsUrl` e `wazeUrl` passam a `null` por padrão, lendo `VITE_EXACT_MAPS_URL`/`VITE_EXACT_WAZE_URL` apenas se habilitados). Quando `EFFECTIVE_FEATURES.showExactLocation === false`, exibe apenas localização geral em Pirenópolis e o CTA **Consultar localização pelo WhatsApp**.
+- **FAQ, chamada final e Rodapé (`src/data/faq.ts`, `src/components/InteractiveFaq.tsx`, `src/components/Footer.tsx`):**
+  - FAQ reescrito com 9 perguntas comerciais confirmadas (*“Antes da sua estadia”*), coerente com `EFFECTIVE_FEATURES.availabilityInquiryEnabled` e sem afirmar aquecimento na hidromassagem, assinaturas inclusas ou cobertura de estacionamento.
+  - Chamada final *“Pronto para conhecer o Chalé JK?”* com CTA para `#reservas` e WhatsApp (adaptada quando o fluxo estiver desativado).
+  - Rodapé reestruturado em 4 grupos (Identidade, Navegação, Reservas e Contato, Informações) com `© {ano} Chalé JK` e crédito `GDR Tech`.
+- **Privacidade e metadados (`src/components/PrivacyPolicy.tsx`, `index.html`, `src/App.tsx`, `metadata.json`):**
+  - Política de Privacidade atualizada para refletir factualmente a seleção local de datas/2 adultos, geração local da mensagem de WhatsApp, redirecionamento ao Airbnb com parâmetros na URL, Vercel Web Analytics, Speed Insights e Google Fonts, mantendo Joel Júnior como controlador.
+  - Metadados públicos da home atualizados para `Chalé em Pirenópolis para Casal | Chalé JK` e nova descrição sem menções à obra ou abertura de reservas.
+- **Validações:** `npm run lint` e `npm run build` passaram (`1.53s`), `grep` em `dist/` confirmou zero URLs privadas e zero copy legada de construção nos arquivos públicos, e `10/10` testes unitários passaram. A inspeção visual responsiva (`360px` a `1920px`) em navegador permanece pendente pela ausência de Chrome com depuração remota neste ambiente.
+
+
+---
+
+## Fase 2 (Etapa 8b) — Divulgação Autorizada da Localização (Google Maps e Waze)
+- **Aprovação da Etapa 08:** concluída e aprovada visualmente pelo responsável pelo projeto em desktop e mobile.
+- **Autorização de localização pública:** o responsável autorizou a divulgação pública da localização exata do Chalé JK pelos aplicativos de GPS (`showExactLocation: true` em `src/config/features.ts`, mantendo a flag configurável).
+- **Links oficiais em `src/config/site.ts` (funcionando sem depender do `.env.local`, com override opcional via `VITE_EXACT_MAPS_URL` e `VITE_EXACT_WAZE_URL`):**
+  - **Google Maps:** restaurado o link oficial `https://maps.app.goo.gl/BLtD1PRzBh3vPGpw7?g_st=iw`.
+  - **Waze permanente:** confirmadas via redirecionamento do link oficial do Google Maps as coordenadas exatas do destino (`daddr=-15.8627080,-48.9770890`), gerando o link permanente `https://www.waze.com/ul?ll=-15.8627080,-48.9770890&navigate=yes` (substituindo o antigo link de compartilhamento `share_drive`).
+- **Interface (`src/components/LocationSection.tsx`):** substituído o botão de WhatsApp no cartão de localização pelo bloco **COMO CHEGAR** com os botões **Google Maps** (`MapPin`, fundo creme, texto verde escuro) e **Waze** (`Navigation`, fundo transparente, borda clara discreta, texto creme), lado a lado em desktop/mobile `>= 360px` e `min-h-[44px]`.
+- **Validações:** `npm run lint` e `npm run build` passaram (`1.39s`), com ambos os links confirmados no bundle de produção (`dist/assets/main-*.js`). A conferência visual final dos botões no navegador permanece pendente pela ausência de Chrome com depuração remota neste ambiente.
+
+
+---
+
+## Fase 2 (Etapa 9) — Auditoria Técnica, SEO, SSG e Otimização de Produção
+- **Aprovações registradas do responsável:** o usuário testou e aprovou Google Maps, Waze, preenchimento automático do Airbnb, galeria em dispositivo móvel físico e a estrutura comercial em desktop e mobile.
+- **Limpeza de vídeo legado:** `public/videos/drone.mp4` (`8,78 MB`) foi copiado com verificação SHA-256 para `../midias_antigas/videos/drone.mp4` e removido de `public/videos/`, reduzindo `dist/` de `19 MB` para **`9,7 MB`**.
+- **Pré-renderização estática (SSG) e hidratação:** criados `src/entry-server.tsx` e `scripts/prerender.mjs` (executado em `npm run build`), atualizando `src/main.tsx` com `hydrateRoot`. `dist/index.html` passou a ser gerado com `58,4 kB` contendo `<h1>`, seções, comodidades, localização, FAQ e rodapé.
+- **Otimização de JS e fontes:** `BookingCalendar`, `BookingSummaryModal`, `PhotoLightbox`, `AmenitiesModal`, `PrivacyPolicy` e `PromotionPage` passaram a carregar sob demanda (`React.lazy` + `Suspense`), reduzindo `main-*.js` de `565,83 kB` (`171,99 kB` gzip) para **`453,98 kB` (`141,05 kB` gzip)** e eliminando o warning de bundle >500 kB. Fontes Lora e Inter movidas de `@import` em CSS para `<link rel="preconnect">` + `<link rel="stylesheet">` com `display=swap` no `<head>`.
+- **SEO, metadados e JSON-LD:** atualizados título (`Chalé em Pirenópolis com Hidromassagem para Casal | Chalé JK`), descrição, `theme-color`, `og:site_name`, `sitemap.xml` (`2026-12-19`) e JSON-LD (`WebSite`, `WebPage`, `LodgingBusiness`, `Accommodation` na home; `BreadcrumbList` em `/privacidade`).
+- **Configuração de produção:** `VITE_ENABLE_COMMERCIAL_INQUIRY` adicionada em `src/config/features.ts` e documentada em `.env.example`, mantendo produção protegida quando ausente/false e campanhas `draft` bloqueadas.
+- **Documentação:** criado `AUDITORIA_SEO_PERFORMANCE.md` na raiz do repositório.
+- **Validações:** `npm run lint` e `npm run build` passaram; ambos os cenários de `VITE_ENABLE_COMMERCIAL_INQUIRY` validados no build. Lighthouse/Core Web Vitals em navegador permanecem pendentes pela ausência de Chrome com depuração remota neste ambiente.
+
+
+---
+
+## Fase 2 (Etapa 9b) — Responsividade Vertical da Primeira Dobra e Visibilidade no SSG
+- **Causa do corte em notebooks/desktops menores:** a Hero usava `md:min-h-[84vh]` sem descontar faixa promocional (`40 px`), Header (`96 px`), extensão da barra de reservas abaixo da hero (`~68 px`) e margem de segurança, além de `min-h` prevalecer sobre `max-h` em telas altas. No SSG, `initial={{ opacity: 0 }}` na Hero e `BookingSection` também escondia `<h1>` e CTAs no HTML inicial.
+- **Solução CSS pura e SSG (`src/index.css`, `src/App.tsx`, `src/components/HeroSection.tsx`, `src/components/BookingSection.tsx`):**
+  - Variáveis `--promo-h`, `--header-h`, `--booking-tail-h` e `--hero-safety-mb` aplicadas no `#app-root` (`.jk-first-fold-vars`) com media queries por altura (`min-height: 1000px`, `max-height: 850px`, `max-height: 720px`).
+  - Altura desktop da Hero via `clamp(400px, calc(100dvh - var(--promo-h) - var(--header-h) - var(--booking-tail-h) - var(--hero-safety-mb)), 860px)`, preservando o mobile (`min-h-[82svh]`) e aproveitando o espaço automaticamente quando faixa promocional ou barra de reservas não estão presentes.
+  - Título desktop com `clamp(3rem, min(4.8vw, 7.6vh), 4.75rem)` e margem inferior `md:pb-[var(--hero-safety-mb,36px)]` em `BookingSection`.
+  - Removido `opacity: 0` da primeira dobra (`HeroSection` e `BookingSection`) para visibilidade imediata no HTML pré-renderizado e zero salto após `hydrateRoot`.
+- **Validações:** `npm run lint` e `npm run build` passaram (`1.28s` + SSG `58,3 kB`), incluindo teste do build comercial (`VITE_ENABLE_COMMERCIAL_INQUIRY=true`). Medições de `getBoundingClientRect()` em navegador (`1280×600` a `2560×1440`) e zoom `100%`/`110%`/`125%` permanecem pendentes pela ausência de Chrome com depuração remota neste ambiente.
+
+
+---
+
+## Fase 2 (Etapa 10) — Correções Críticas e Altas da Auditoria Pré-Deploy (`C1`, `C2`, `A1`, `A4`)
+- **C1 — Conteúdo pré-renderizado sem `opacity:0` (`src/components/ProgressiveReveal.tsx` + seções abaixo da dobra):**
+  - Substituídos os wrappers `motion` com `initial={{ opacity: 0 }}` em `AccommodationSection.tsx`, `AmenitiesSection.tsx`, `LocationSection.tsx`, `InteractiveFaq.tsx` e `Footer.tsx` pelo componente `ProgressiveReveal` (melhoria progressiva: `opacity: 1` no SSR e na hidratação inicial, animando via `IntersectionObserver` somente elementos abaixo da dobra após hidratar, respeitando `prefers-reduced-motion`).
+  - As 20 ocorrências de `opacity:0` em `dist/index.html` foram reduzidas para **0**.
+- **C2 — Página 404 personalizada (`public/404.html`, `public/logo.webp`):**
+  - Criado `public/404.html` estático (sem JS, `noindex, follow`, caminhos absolutos `/logo.webp` e `/favicon.png`, identidade visual creme + verde floresta + Lora/Inter) com botão **Voltar ao início** (`/`) para retorno HTTP 404 real na Vercel sem redirect catch-all.
+- **A1 — Política de Privacidade atualizada (`src/components/PrivacyPolicy.tsx`):**
+  - Atualizada para cobrir explicitamente seleção local de datas/hóspedes, redirecionamento para **WhatsApp** e **Airbnb** com parâmetros de entrada, saída e 2 adultos, **Vercel Web Analytics**, **Vercel Speed Insights**, **Google Fonts**, **Instagram**, **Google Maps** e **Waze** (incluindo rotas para a propriedade e pontos turísticos), preservando **Joel Júnior** como responsável e **GDR Tech** apenas como autoria técnica.
+- **A4 — Pré-renderização de `/privacidade` (`scripts/prerender.mjs`, `src/entry-server.tsx`, `src/App.tsx`):**
+  - `App.tsx` recebe `ssrPrivacyNode` apenas no servidor (`entry-server.tsx`), mantendo `PrivacyPolicy` em chunk lazy separado no cliente (`5,21 kB`) enquanto `scripts/prerender.mjs` pré-renderiza `dist/index.html` (`57,5 kB`) e `dist/privacidade/index.html` (`17,8 kB`) sem marcadores `<!--app-html-->` pendentes.
+- **Validações:** `npm run lint`, `npm run build` padrão e `VITE_ENABLE_COMMERCIAL_INQUIRY=true npm run build` passaram com **0** ocorrências de `opacity:0`, `dist/404.html` e `/privacidade` pré-renderizados. Testes interativos no navegador permanecem pendentes pela ausência de Chrome com depuração remota neste ambiente.
+
+
+---
+
+## Fase 2 (Etapa 10b) — SEO Local, Metadados da Home e Dados Estruturados JSON-LD (`A2`)
+- **Metadados da homepage alinhados (`index.html`, `src/App.tsx`, `src/config/site.ts`, `metadata.json`):**
+  - `title` / `og:title` / `twitter:title`: `Chalé em Pirenópolis para Casal com Hidromassagem | Chalé JK`
+  - `description` / `og:description` / `twitter:description`: `Chalé romântico em Pirenópolis com hidromassagem, cama king size e deck privativo em meio à natureza, a 5 minutos do Centro Histórico. Consulte as datas.`
+  - `canonical`: `https://www.chalejkpiri.com.br/`
+  - Metadados de `/privacidade` e campanhas preservados sem alteração.
+- **Coordenadas centrais e consistência (`src/config/site.ts`):**
+  - Adicionado `SITE_CONFIG.location.coordinates` (`latitude: -15.862708`, `longitude: -48.977089`), derivando `wazeUrl` da mesma constante e mantendo consistência com Google Maps.
+- **Gerador centralizado de JSON-LD (`src/utils/structuredData.ts`, `src/entry-server.tsx`, `scripts/prerender.mjs`):**
+  - `@graph` preservado com `@id`s estáveis (`#website`, `#webpage`, `#lodging`, `#accommodation`).
+  - `LodgingBusiness` (`Chalé JK Pirenópolis`) enriquecido com `GeoCoordinates` (`-15.862708, -48.977089`), `PostalAddress` (`Pirenópolis`, `GO`, `BR`), `hasMap`, `telephone: "+5562992600095"`, `sameAs` (Instagram e Airbnb oficiais) e `13` `LocationFeatureSpecification` confirmadas (incluindo Smart TV com streaming, enxoval, utensílios de cozinha e vista para a natureza).
+  - `Accommodation` atualizado com `accommodationCategory: "Espaço inteiro"`, `1` quarto, `1` banheiro, `2 adultos`, `1 cama King size` e `amenityFeature` confirmadas, sem inventar endereço de rua, CEP, preços, avaliações ou horários de check-in/out.
+  - Propriedade `image` de `LodgingBusiness` e `Accommodation` injetada dinamicamente na pré-renderização com **7 fotografias reais** da acomodação (`hidromassagem`, `fachada`, `deck-madeira`, `sala`, `quarto`, `cozinha`, `banheiro`) usando as URLs com hash real de `dist/assets/` (`1080×1440` `.webp`).
+- **Auditoria de `alt` e referências legadas:** todos os atributos `alt` em `src/data/gallery.ts`, `HeroSection.tsx`, `Logo.tsx`, `PhotoLightbox.tsx` e `public/404.html` estão naturais em português, fiéis ao conteúdo visual e sem repetição artificial de palavras-chave.
+- **Validações:** `npm run lint`, `npm run build` e `VITE_ENABLE_COMMERCIAL_INQUIRY=true npm run build` passaram; script de validação confirmou JSON-LD válido, `@id`s íntegros, coordenadas exatas, todas as 7 imagens existentes em `dist/assets/`, `0` ocorrências de `opacity:0` em `dist/index.html` (`61,3 kB`) e `dist/privacidade/index.html` (`17,8 kB`), e `dist/404.html` com `noindex`. Validação externa no Rich Results Test / Schema Markup Validator e navegador ao vivo permanece pendente para após a publicação ou túnel público.
+
+
+---
+
+## Fase 2 (Etapa 10c) — Performance, Fontes Locais, Cache Vercel e Limpeza de Dependências
+- **Fontes locais WOFF2 (`public/fonts/`, `src/index.css`, `index.html`, `privacidade/index.html`, `public/404.html`, `PrivacyPolicy.tsx`):**
+  - Baixados os arquivos oficiais variáveis (`latin`, suporte completo ao pt-BR) `inter-v21-latin.woff2` (`47 KB`), `lora-v37-latin.woff2` (`37 KB`) e `lora-v37-latin-italic.woff2` (`40 KB`) com `font-display: swap` e `<link rel="preload" as="font" crossorigin>`, removendo todas as requisições externas ao Google Fonts.
+- **Hero LCP (`src/entry-server.tsx`, `scripts/prerender.mjs`):**
+  - Injetados exclusivamente em `dist/index.html` dois `<link rel="preload" as="image" fetchpriority="high">` com media queries mutuamente exclusivas (`(min-width: 768px)` → `/background.webp`; `(max-width: 767px)` → `imagesrcset` de `fachada-{600,1080,1800}.webp`), evitando downloads cruzados ou duplicados.
+- **Limpeza de dependências (`package.json`, `package-lock.json`, `tsconfig.json`):**
+  - Removidos 121 pacotes não utilizados (`@google/genai`, `express`, `dotenv`, `@types/express`, `bun-types`, `autoprefixer`, `esbuild` e `vite` duplicado em `dependencies`), ajustando `tsconfig.json` para `"types": ["node"]`.
+- **Cache na Vercel (`vercel.json`):**
+  - Configurado `Cache-Control: public, max-age=31536000, immutable` para `/assets/(.*)` e `/fonts/(.*)`, `max-age=86400, stale-while-revalidate=604800` para `/background.webp`, `/logo.webp` e `/favicon.png`, e `max-age=0, must-revalidate` para HTML, `sitemap.xml` e `robots.txt`.
+- **Relatório e validações:** criado [RELATORIO_PERFORMANCE_2026.md](file:///Volumes/SSD_Externo/Desenvolvimento/Chal%C3%A9%20JK/chal%C3%A9-jk-piren%C3%B3polis/RELATORIO_PERFORMANCE_2026.md). `npm run lint`, `npm run build` e `VITE_ENABLE_COMMERCIAL_INQUIRY=true npm run build` (último build mantido em modo comercial) passaram com todas as verificações programáticas aprovadas; medições Lighthouse/CrUX em navegador permanecem pendentes pós-deploy.
+
+
+---
+
+## Fase 2 (Etapa 11) — Atualização Definitiva do Conteúdo Comercial (Dados Confirmados com o Proprietário)
+- **Configurações e modelagem (`src/config/booking.ts`, `src/types/booking.ts`, `src/config/site.ts`, `src/data/accommodation.ts`):**
+  - Registrada abertura comercial em `2026-12-26` (`BOOKING_CONFIG.openingDate`), sem alterar regras do calendário nesta etapa.
+  - Registrados sinal de `30%` em até `24h`, taxa de limpeza inclusa (`cleaningFeeCents: 0`), meios de pagamento (`pix`, `cash`, `credit_card`, `debit_card`), ausência de caução (`noSecurityDeposit: true`) e dados contratuais internos (nome, CPF, e-mail, telefone — sem formulário no site).
+  - Atualizados área total (`100 m²` / `85 m²` internos + deck `2,20 × 8,50 m`), atendimento 24h no WhatsApp, check-in `14:00`, check-out `11:00`, política de cancelamento/remarcação (7 dias / crédito 6 meses) e indisponibilidade para pets, crianças, bebês e visitas externas.
+- **Comodidades (`src/data/amenities.ts`, `src/components/AmenityIcon.tsx`, `src/types/accommodation.ts`):**
+  - Atualizados os 8 destaques da home (`Cama king size`, `Hidromassagem aquecida`, `Ar-condicionado`, `Wi-Fi de 200 Mbps`, `Cozinha equipada`, `Rede suspensa`, `Fogueira com lenha inclusa`, `Estacionamento privativo`).
+  - Modal organizado em 7 categorias (`Quarto e conforto`, `Banheiro e hidromassagem`, `Cozinha`, `Entretenimento e conectividade`, `Área externa`, `Acesso e estacionamento`, `Segurança e privacidade`) + bloco transparente de acessibilidade e privacidade.
+- **Copy comercial e Localização (`HeroSection.tsx`, `AccommodationSection.tsx`, `AmenitiesSection.tsx`, `LocationSection.tsx`):**
+  - Atualizados subtítulo da hero, descrição de *Conheça o Chalé JK*, descrição de *Comodidades* e resumo de acesso (`~300 m` de estrada de terra acessível a carros baixos, transporte por app e entregas locais, sem endereço textual nem nome de fazenda).
+- **FAQ (`src/data/faq.ts`, `src/components/InteractiveFaq.tsx`):**
+  - Reestruturado com 15 perguntas confirmadas (7 visíveis inicialmente + botão acessível *"Ver todas as dúvidas"* mantendo as 15 no HTML pré-renderizado, sem regra sobre fumo e sem itens não confirmados).
+- **SEO JSON-LD (`src/utils/structuredData.ts`) e Documentação (`REGRAS_COMERCIAIS.md`, `PENDENCIAS_PROPRIETARIO.md`, `AUDITORIA_COMERCIAL_FINAL.md`):**
+  - JSON-LD atualizado com todas as comodidades confirmadas, `floorSize` (`100` m²), `checkinTime`, `checkoutTime` e `petsAllowed: false`.
+  - Pendências futuras registradas: tarifas dinâmicas, simulador de valores, descontos comerciais, sincronização iCal (sem link privado no repositório), ativação do Réveillon e fotos definitivas.
+
+
+---
+
+## Fase 2 (Etapa 12) — Refinamento do Modal de Comodidades e Motor de Tarifas
+- **Modal de Comodidades (`src/data/amenities.ts`):**
+  - Eliminadas redundâncias entre `cama-king-size` e `enxoval-cama`, e entre `cooktop` e `eletrodomesticos-cozinha`; removidas as notas *"Disponível a partir da abertura em 26/12/2026"* de `guarda-roupas` e `secador-cabelo`, adotando títulos curtos e descrições complementares.
+- **Motor de Tarifas e Regras Comerciais (funções puras em TypeScript):**
+  - Criados `src/types/pricing.ts`, `src/config/pricing.ts`, `src/config/holidays.ts`, `src/config/availability.ts`, `src/utils/bookingRules.ts` e `src/utils/pricing.ts`.
+  - Implementadas tarifas por dia da semana em centavos (`R$ 649` seg–qua, `R$ 749` qui–sex, `R$ 799` sáb–dom), feriados (`R$ 899`/noite em toda a reserva sem desconto), Réveillon 2027 (`R$ 1.249`/noite no pacote de 3 noites a partir de `29/12/2026`, consulta manual para entradas anteriores atravessando a virada), desconto de `10%` para `3+` noites elegíveis, abertura em `26/12/2026`, bloqueio semiaberto `23/01/2027 → 24/01/2027` e cálculo de sinal (`30%`) + saldo garantindo `sinal + saldo = total`.
+  - Cadastrados feriados oficiais nacionais e municipal de Pirenópolis (`07/10`) para 2026–2028; pontos facultativos (Carnaval e Corpus Christi) mantidos inativos para ativação comercial opcional.
+- **Testes e Documentação (`tests/pricing.test.ts`, `GUIA_TARIFAS.md`, `REGRAS_COMERCIAIS.md`):**
+  - **19 testes automatizados** (`npx tsx --test tests/pricing.test.ts`) cobrindo todos os cenários obrigatórios (diárias, finais de semana, feriados, check-out em feriado, Réveillon com/sem noites adicionais, bloqueio `23/01`, arredondamento, ano bissexto `2028` e fuso `America/Sao_Paulo`): **19/19 aprovados**.
+  - **Ajuste complementar (Etapa 12b):** confirmada definitivamente a estadia mínima de `2` noites para sexta, sábado e domingo (`[5, 6, 0]`, bloqueando domingo→segunda de 1 noite) e `1` noite de segunda a quinta; mantida a Opção A do Réveillon (10% apenas nas noites adicionais, sujeita à confirmação definitiva do proprietário); e padronizada toda referência pública da internet para **"Wi-Fi de alta velocidade"** (sem menção numérica de velocidade em HTML, destaques, modal ou JSON-LD).
+
+
+---
+
+## Fase 2 (Etapa 13 / Prompt 10.7) — Simulador de Valores e Orçamento Automático no WhatsApp
+- **Integração única com `calculatePricingQuote()`:**
+  - Removida a função obsoleta `calculateBookingEstimate` de `src/utils/currency.ts` (preservando `formatCurrencyBRL` e `isPromotionActive`), garantindo zero lógica financeira duplicada nos componentes React.
+  - Adicionado `buildQuoteBreakdownLines()` em `src/utils/pricing.ts` para agrupar diárias iguais, diárias mistas, feriados, pacote de Réveillon, diárias adicionais e descontos de forma consistente entre interface e WhatsApp.
+- **Calendário (`src/components/BookingCalendar.tsx`):**
+  - Integrado a `OPENING_DATE` (`26/12/2026`), `getAllBlockedPeriods()` (intervalos semiabertos `[startDate, endDate)` mantendo `23/01/2027` livre para check-out quando a entrada for anterior) e `calculatePricingQuote()`.
+  - Mensagens contextuais discretas em área com altura reservada (sem saltos de layout), permitindo selecionar períodos com `requiresManualConsultation` para encaminhamento manual.
+- **Modal de Orçamento (`src/components/BookingSummaryModal.tsx`) e WhatsApp (`src/utils/whatsapp.ts`):**
+  - Evoluído mantendo identidade visual creme/verde floresta, Lora/Inter, valores tabulares sem quebra de linha, linha de desconto discreta apenas quando aplicável, `Taxa de limpeza: Inclusa`, `Total estimado`, `Sinal de 30%`, `Restante no check-in`, condições de pagamento e disclaimer comparativo com Airbnb (sem enviar valores na URL do Airbnb).
+  - Tratamento dedicado para `requiresManualConsultation` sem inventar `R$ 0,00`.
+  - Mensagem do WhatsApp sem emojis e com UTF-8 limpo adaptada para orçamento calculado ou consulta manual.
+- **Validações:** `npm run lint`, `VITE_ENABLE_COMMERCIAL_INQUIRY=true npm run build` e **29 testes automatizados** (`tests/pricing.test.ts` + `tests/bookingIntegration.test.ts`, incluindo todos os 10 cenários obrigatórios) passaram com **29/29 aprovados**. Testes visuais em navegador nas viewports `360×800` a `2560×1440` permanecem pendentes pela ausência de Chrome com depuração remota neste ambiente.
+
+
+---
+
+## Fase 2 (Etapa 14 / Prompt 10.7.1) — Finalização Comercial da Campanha de Réveillon 2027
+- **Ativação condicional e fonte única (`src/config/features.ts`, `src/data/promotions.ts`, `src/types/promotion.ts`):**
+  - `promotionsEnabled` vinculado a `ENABLE_COMMERCIAL_INQUIRY` (oculto em pré-lançamento, ativo no build comercial sem depender de `VITE_PREVIEW_PROMOTIONS`).
+  - `reveillon-2027` (`status: 'active'`, `/reveillon-em-pirenopolis`) configurado com `flexibleDates` e valores derivados diretamente de `PRICING_CONFIG.reveillonPackage` (`R$ 3.747,00` pelas 3 noites, sinal `30%`, `2` adultos, entrada a partir de `29/12/2026`, noite obrigatória da virada `31/12/2026`).
+  - Refinada a seção *Momentos para compartilhar* apenas com experiências confirmadas (hidromassagem aquecida, deck com rede suspensa, fogueira com varal de luzes e kit de lenha).
+- **Calendário, Modal e WhatsApp em contexto de campanha (`BookingCalendar.tsx`, `BookingSummaryModal.tsx`, `PromotionPackage.tsx`, `whatsapp.ts`):**
+  - `PromotionPackage` atualizado com 3 colunas (`Entrada`, `Estadia mínima`, `Hóspedes`), bloco financeiro real (`R$ 3.747,00`, sinal `R$ 1.124,10`, saldo `R$ 2.622,90`) e botões **Escolher datas** + **Consultar pelo WhatsApp**.
+  - `BookingCalendar` reutilizado via `campaignMode` (exibe dez/2026 e jan/2027, restringe entradas elegíveis e exige inclusão da noite da virada + mínimo de 3 noites sem afetar o calendário da homepage).
+  - `BookingSummaryModal` reutilizado com título *"Seu Réveillon no Chalé JK"* e mensagem WhatsApp específica (com ou sem datas selecionadas, sem emojis).
+- **Encerramento automático, SEO e SSG (`promotions.ts`, `reveillon-em-pirenopolis/index.html`, `vite.config.ts`, `vercel.json`, `entry-server.tsx`, `prerender.mjs`):**
+  - `resolveEffectivePromotionStatus()` encerra automaticamente após `31/12/2026` (`America/Sao_Paulo`) e marca `sold_out` se `mandatoryTurnNight` estiver bloqueada (preparado para futura integração iCal).
+  - Pré-renderização e `dist/sitemap.xml` geram `/reveillon-em-pirenopolis` no build comercial e removem a rota/URL automaticamente no build de pré-lançamento.
+
+
+---
+
+## Fase 2 (Etapa 15 / Prompt 10.8) — Integração Automática do Calendário Airbnb via iCal
+- **Camada Serverless e Parser (`api/availability.ts`, `server/airbnbCalendar.ts`, `server/calendarParser.ts`, `vite.config.ts`):**
+  - Adicionada dependência `node-ical` (`+5` pacotes) para parsing RFC 5545 confiável (`VCALENDAR`/`VEVENT`, `VALUE=DATE`, `UTC`/`TZID` convertidos para `America/Sao_Paulo`, `STATUS:CANCELLED`, `TRANSP:TRANSPARENT`, eventos duplicados/consecutivos/sobrepostos e rejeição de HTML/respostas inválidas).
+  - Endpoint `GET /api/availability` lê exclusivamente `process.env.AIRBNB_ICAL_URL` (sem prefixo `VITE_`, documentado em `.env.example` vazio), valida HTTPS + domínio oficial do Airbnb, limita redirecionamentos (`3`), timeout (`8 s`) e tamanho (`2 MB`), aplica cache compartilhado na Vercel Edge (`s-maxage=900`, `stale-while-revalidate=1800`) e retorna somente `{ status, updatedAt, lastAttemptAt, blockedPeriods: [{ startDate, endDate }] }`.
+  - Middleware em `vite.config.ts` reutiliza o mesmo handler em `npm run dev` na porta `3000`.
+- **Integração no Frontend (`src/services/availability.ts`, `src/hooks/useAvailability.ts`, `BookingCalendar.tsx`, `BookingSummaryModal.tsx`, `App.tsx`, `PromotionPage.tsx`, `PromotionPackage.tsx`):**
+  - Store singleton com deduplicação de requisições e preservação de bloqueios anteriores (`stale`) e manuais (`23/01/2027 → 24/01/2027`) em falhas temporárias.
+  - `BookingCalendar` e `BookingSummaryModal` integram bloqueios externos mantendo `startDate` livre para check-out válido, invalidando orçamentos caso uma revalidação em segundo plano detecte indisponibilidade e permitindo consulta manual pelo WhatsApp em caso de falha.
+  - `hasEligibleFlexibleCombination()` em `src/utils/promotions.ts` verifica tanto a noite da virada quanto a existência de alguma combinação válida de 3 noites para o Réveillon, sem transformar falhas temporárias em `sold_out`.
+- **Documentação e Testes:** criado [GUIA_SINCRONIZACAO_AIRBNB.md](file:///Volumes/SSD_Externo/Desenvolvimento/Chal%C3%A9%20JK/chal%C3%A9-jk-piren%C3%B3polis/GUIA_SINCRONIZACAO_AIRBNB.md) e [tests/icalAvailability.test.ts](file:///Volumes/SSD_Externo/Desenvolvimento/Chal%C3%A9%20JK/chal%C3%A9-jk-piren%C3%B3polis/tests/icalAvailability.test.ts) com fixtures sintéticas.
+- **Estabilização e Refinamento (Etapa 15b / Prompt 10.8.1):**
+  - Coordenador único em `src/services/availability.ts` com timer compartilhado de 15 min apenas em abas visíveis, listeners `visibilitychange` e `online`, checagem de expiração por `updatedAt`, backoff progressivo (`30s → 1m → 2m → 5m`) e `refresh` estabilizado com `useCallback` em `useAvailability.ts`.
+  - `Cache-Control` ajustado para `public, max-age=0, s-maxage=900, stale-while-revalidate=60` em `server/airbnbCalendar.ts` para evitar acúmulo de staleness entre navegador e CDN.
+  - Tratamento eficiente de bloqueios prolongados (> 1 ano) e meses totalmente indisponíveis (`isMonthFullyUnavailable`) com aviso amigável e link discreto de WhatsApp no `BookingCalendar.tsx`.
+  - Testes complementares adicionados em `tests/availabilityStabilization.test.ts`.
+
+
+---
+
+## Fase 2 (Etapa 16) — Ajustes Finais Pré-Deploy (`P1.1`, `P2.1`, `P2.3`)
+- **P1.1 — Pré-renderização promocional sem `opacity: 0`:**
+  - `PromotionAnnouncement.tsx` e `PromotionHero.tsx` passam a renderizar visíveis imediatamente no HTML estático; `PromotionBanner.tsx`, `PromotionPackage.tsx` e `PromotionPage.tsx` migrados para `ProgressiveReveal`, zerando as ocorrências de `opacity: 0` em `dist/index.html` (`84,1 kB`), `dist/privacidade/index.html` (`17,8 kB`) e `dist/reveillon-em-pirenopolis/index.html` (`27,1 kB`).
+- **P2.1 — Proteção de disponibilidade da campanha:**
+  - `BookingCalendar` no modo de campanha aguarda `availabilityStatus !== 'loading'` antes de validar a seleção de datas do Réveillon; `PromotionPackage` fecha calendário/resumo caso a sincronização confirme indisponibilidade (`sold_out`/`ended`) e preserva consulta pelo WhatsApp em falhas de rede.
+- **P2.3 — Consistência editorial (`src/data/accommodation.ts`):**
+  - `ACCOMMODATION.shortDescription` atualizada para *"Chalé para casais em Pirenópolis, com hidromassagem aquecida, deck de madeira e uma vista privilegiada para a natureza."*
+- **Documentação e validações:** criado [CHECKLIST_PUBLICACAO.md](file:///Volumes/SSD_Externo/Desenvolvimento/Chal%C3%A9%20JK/chal%C3%A9-jk-piren%C3%B3polis/CHECKLIST_PUBLICACAO.md) e atualizado [AUDITORIA_FINAL_DEPLOY.md](file:///Volumes/SSD_Externo/Desenvolvimento/Chal%C3%A9%20JK/chal%C3%A9-jk-piren%C3%B3polis/AUDITORIA_FINAL_DEPLOY.md). `npm run lint`, **51/51 testes**, `npm run build` (pré-lançamento) e `VITE_ENABLE_COMMERCIAL_INQUIRY=true npm run build` (comercial) aprovados sem vazamentos. Projeto pronto para o Preview Deployment da Vercel.

@@ -4,33 +4,73 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="only light" />
+    <meta name="theme-color" content="#2A4128" />
 
     <!-- Primary SEO Metadata -->
     <title>Política de Privacidade | Chalé JK Pirenópolis</title>
     <meta
       name="description"
-      content="Política de Privacidade do site institucional do Chalé JK em Pirenópolis, Goiás, com informações sobre hospedagem, métricas e atendimento."
+      content="Política de Privacidade do site do Chalé JK em Pirenópolis, Goiás, com informações sobre consulta de hospedagem, métricas e atendimento."
     />
     <meta name="author" content="Chalé JK" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://www.chalejkpiri.com.br/privacidade" />
 
+    <!-- Fontes locais WOFF2 -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/inter-v21-latin.woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/lora-v37-latin.woff2"
+      crossorigin
+    />
+
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Chalé JK" />
     <meta property="og:url" content="https://www.chalejkpiri.com.br/privacidade" />
     <meta property="og:title" content="Política de Privacidade | Chalé JK Pirenópolis" />
     <meta
       property="og:description"
-      content="Política de Privacidade do site institucional do Chalé JK em Pirenópolis, Goiás."
+      content="Política de Privacidade do site do Chalé JK em Pirenópolis, Goiás."
     />
     <meta property="og:locale" content="pt_BR" />
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="/favicon.png" sizes="96x96" />
     <link rel="apple-touch-icon" href="/favicon.png" />
+
+    <!-- BreadcrumbList JSON-LD -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Início",
+            "item": "https://www.chalejkpiri.com.br/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Política de Privacidade",
+            "item": "https://www.chalejkpiri.com.br/privacidade"
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><!--app-html--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

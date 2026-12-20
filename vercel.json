@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/privacidade",
       "destination": "/privacidade/index.html"
     },
@@ -9,8 +13,50 @@
       "destination": "/privacidade/index.html"
     },
     {
-      "source": "/((?!assets/|videos/|privacidade(?:/|$)|robots\\.txt$|sitemap\\.xml$|favicon\\.png$|background\\.webp$).*)",
-      "destination": "/index.html"
+      "source": "/reveillon-em-pirenopolis",
+      "destination": "/reveillon-em-pirenopolis/index.html"
+    },
+    {
+      "source": "/reveillon-em-pirenopolis/",
+      "destination": "/reveillon-em-pirenopolis/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(background\\.webp|logo\\.webp|favicon\\.png)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/(|index\\.html|privacidade|privacidade/|privacidade/index\\.html|reveillon-em-pirenopolis|reveillon-em-pirenopolis/|reveillon-em-pirenopolis/index\\.html|404\\.html|sitemap\\.xml|robots\\.txt)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
     }
   ]
 }

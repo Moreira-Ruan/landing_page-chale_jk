@@ -1,5 +1,31 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400..700;1,400..700&display=swap');
 @import "tailwindcss";
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('/fonts/inter-v21-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/lora-v37-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/lora-v37-latin-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 @theme {
   --font-serif: 'Lora', Georgia, serif;
@@ -66,4 +92,220 @@ picture {
 
 .serif-title {
   font-family: var(--font-serif);
+}
+
+
+/* Calendário de consulta de hospedagem (.jk-calendar) */
+.jk-calendar .jk-day-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0;
+}
+
+.jk-calendar .jk-day-btn {
+  position: relative;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--brand-ink);
+  background-color: transparent;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.jk-calendar .jk-day-btn:focus-visible {
+  outline: 2px solid var(--brand-dark);
+  outline-offset: 2px;
+  z-index: 2;
+}
+
+/* Faixa contínua entre entrada e saída (ou prévia válida) */
+.jk-calendar .jk-day-start-with-range::before,
+.jk-calendar .jk-day-middle::before,
+.jk-calendar .jk-day-end::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  background-color: rgba(72, 97, 68, 0.16);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.jk-calendar .jk-day-start-with-range::before {
+  left: 50%;
+  right: 0;
+}
+
+.jk-calendar .jk-day-middle::before {
+  left: 0;
+  right: 0;
+}
+
+.jk-calendar .jk-day-end::before {
+  left: 0;
+  right: 50%;
+}
+
+/* Arredondamento discreto nas extremidades das semanas para dias intermediários */
+.jk-calendar tr td:first-child.jk-day-middle::before {
+  border-top-left-radius: 9999px;
+  border-bottom-left-radius: 9999px;
+}
+
+.jk-calendar tr td:last-child.jk-day-middle::before {
+  border-top-right-radius: 9999px;
+  border-bottom-right-radius: 9999px;
+}
+
+/* Entrada e saída selecionadas em círculo verde floresta */
+.jk-calendar .jk-day-selected .jk-day-btn {
+  background-color: var(--brand-dark);
+  color: var(--brand-cream);
+  font-weight: 500;
+}
+
+/* Prévia de saída em contorno verde discreto */
+.jk-calendar .jk-day-preview-end .jk-day-btn {
+  background-color: var(--brand-cream);
+  color: var(--brand-dark);
+  border: 1.5px solid var(--brand-medium);
+  font-weight: 500;
+}
+
+/* Indicador discreto do dia atual sem conflitar com seleção */
+.jk-calendar .jk-day-today .jk-day-btn::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: var(--brand-medium);
+}
+
+.jk-calendar .jk-day-selected.jk-day-today .jk-day-btn::after {
+  background-color: var(--brand-cream);
+}
+
+/* Dias desabilitados */
+.jk-calendar .jk-day-disabled .jk-day-btn {
+  color: rgba(26, 42, 24, 0.28);
+  text-decoration: line-through;
+  cursor: not-allowed;
+  background-color: transparent;
+}
+
+.jk-calendar .jk-day-outside,
+.jk-calendar .jk-day-outside::before {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Hover apenas em dispositivos com ponteiro fino (evita hover preso no mobile) */
+@media (hover: hover) and (pointer: fine) {
+  .jk-calendar
+    .jk-day-cell:not(.jk-day-selected):not(.jk-day-disabled):not(.jk-day-preview-end)
+    .jk-day-btn:hover {
+    background-color: rgba(72, 97, 68, 0.14);
+    color: var(--brand-dark);
+  }
+
+  .jk-calendar .jk-day-selected .jk-day-btn:hover {
+    background-color: #355133;
+    color: var(--brand-cream);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jk-calendar .jk-day-btn {
+    transition: none;
+  }
+}
+
+/* Dimensionamento responsivo da primeira dobra desktop por altura útil da viewport */
+@media (min-width: 768px) {
+  .jk-first-fold-vars {
+    --header-h: 96px;
+    --hero-safety-mb: 36px;
+  }
+
+  .jk-hero-desktop {
+    height: max(
+      400px,
+      calc(
+        100dvh - var(--promo-h, 0px) - var(--header-h, 96px) -
+          var(--booking-tail-h, 0px) - var(--hero-safety-mb, 36px)
+      )
+    );
+    min-height: 400px;
+  }
+
+  .jk-hero-title {
+    font-size: clamp(3rem, min(4.8vw, 7.6vh), 4.75rem);
+  }
+}
+
+@media (min-width: 768px) and (min-height: 1000px) {
+  .jk-first-fold-vars {
+    --hero-safety-mb: 44px;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 850px) {
+  .jk-first-fold-vars {
+    --hero-safety-mb: 24px;
+  }
+
+  .jk-hero-desktop {
+    padding-top: 1.5rem;
+    padding-bottom: 2.25rem;
+  }
+
+  .jk-hero-eyebrow {
+    margin-bottom: 0.75rem;
+  }
+
+  .jk-hero-subtitle {
+    margin-top: 0.875rem;
+  }
+
+  .jk-hero-actions {
+    margin-top: 1.25rem;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 720px) {
+  .jk-first-fold-vars {
+    --hero-safety-mb: 16px;
+  }
+
+  .jk-hero-desktop {
+    padding-top: 1rem;
+    padding-bottom: 1.75rem;
+  }
+
+  .jk-hero-eyebrow {
+    margin-bottom: 0.5rem;
+  }
+
+  .jk-hero-subtitle {
+    margin-top: 0.625rem;
+    font-size: 1rem;
+  }
+
+  .jk-hero-actions {
+    margin-top: 1rem;
+  }
 }

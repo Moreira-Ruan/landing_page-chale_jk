@@ -1,7 +1,7 @@
 import React from 'react';
-import { motion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
-import { CHALE_INFO } from '../data';
+import { SITE_CONFIG } from '../config/site';
+import { buildWhatsAppUrl } from '../utils/whatsapp';
 
 interface PrivacyPolicyProps {
   onBackHome: () => void;
@@ -9,10 +9,7 @@ interface PrivacyPolicyProps {
 
 export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onBackHome }) => {
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: 'easeOut' }}
+    <section
       className="py-14 sm:py-20 px-4 sm:px-6 lg:px-8 bg-brand-cream text-brand-ink"
       id="privacidade-page"
     >
@@ -38,44 +35,50 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onBackHome }) => {
             Política de Privacidade
           </h1>
           <p className="text-sm sm:text-base text-brand-dark/80 mt-3 leading-relaxed">
-            Aviso sobre o funcionamento técnico deste site institucional do Chalé JK (Pirenópolis, Goiás).
+            Aviso sobre o funcionamento técnico deste site do Chalé JK (Pirenópolis, Goiás).
           </p>
         </div>
 
         <div className="space-y-6 text-sm sm:text-base text-brand-dark/85 leading-relaxed bg-brand-light/50 border border-brand-dark/10 rounded-3xl p-6 sm:p-8">
           <section className="space-y-2">
             <h2 className="serif-title text-xl text-brand-dark font-medium">
-              1. Hospedagem e métricas da Vercel
+              1. Seleção de datas e consulta de hospedagem
             </h2>
             <p>
-              Este site é hospedado na infraestrutura da Vercel e utiliza os recursos Vercel Web Analytics e Vercel Speed Insights para acompanhar estatísticas agregadas de acesso e métricas técnicas de desempenho (Core Web Vitals), sem formulário de cadastro e sem uso de cookies opcionais de publicidade.
+              Quando o fluxo de consulta de disponibilidade está ativo, o site permite selecionar datas de entrada e saída para hospedagem de 2 adultos. Essa seleção ocorre localmente no navegador apenas para montar a consulta, sem cadastro ou armazenamento permanente no site.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="serif-title text-xl text-brand-dark font-medium">
-              2. Carregamento de fontes externas (Google Fonts)
+              2. Redirecionamento para WhatsApp e Airbnb
             </h2>
             <p>
-              Enquanto o carregamento externo via Google Fonts estiver ativo no site, o navegador do visitante realiza requisições aos servidores do Google para baixar as tipografias Lora e Inter, o que envolve o envio técnico do endereço IP e cabeçalhos padrão de navegação.
+              Ao escolher consultar pelo <strong>WhatsApp</strong>, o site gera localmente uma mensagem com as datas de entrada e saída e a quantidade de hóspedes (2 adultos) e abre a conversa externa no serviço do WhatsApp. As informações enviadas voluntariamente na conversa são utilizadas exclusivamente para atendimento e consulta de disponibilidade.
+            </p>
+            <p>
+              Ao escolher verificar a disponibilidade no <strong>Airbnb</strong>, o visitante é redirecionado para a plataforma externa com os parâmetros de entrada, saída e quantidade de hóspedes (2 adultos) incluídos no endereço da página.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="serif-title text-xl text-brand-dark font-medium">
-              3. Contato voluntário pelo WhatsApp
+              3. Hospedagem, métricas e tipografia
             </h2>
             <p>
-              O site não coleta dados diretamente por formulários. Quando o visitante escolhe entrar em contato pelo WhatsApp, as informações enviadas voluntariamente na conversa são utilizadas exclusivamente para responder a dúvidas sobre o andamento da obra e a futura abertura das reservas.
+              Este site é hospedado na infraestrutura da Vercel e utiliza as ferramentas <strong>Vercel Web Analytics</strong> e <strong>Vercel Speed Insights</strong> para acompanhar estatísticas agregadas de acesso e métricas técnicas de desempenho (Core Web Vitals).
+            </p>
+            <p>
+              As tipografias Lora e Inter são servidas localmente em formato WOFF2 a partir do próprio domínio do site, sem requisições externas ao Google Fonts.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="serif-title text-xl text-brand-dark font-medium">
-              4. Links para serviços de terceiros
+              4. Serviços de terceiros e navegação por GPS
             </h2>
             <p>
-              Ao abrir os links externos disponíveis no site para <strong>WhatsApp</strong>, <strong>Instagram</strong>, <strong>Google Maps</strong> ou <strong>Waze</strong>, o visitante passa a utilizar plataformas de terceiros que possuem políticas de privacidade e termos próprios.
+              O site disponibiliza links externos para <strong>WhatsApp</strong>, <strong>Airbnb</strong>, <strong>Instagram</strong>, <strong>Google Maps</strong> e <strong>Waze</strong>, incluindo tanto rotas direcionadas à localização da propriedade quanto rotas para pontos turísticos de Pirenópolis. Ao abrir qualquer um desses serviços, o visitante passa a utilizar plataformas de terceiros sujeitas às respectivas políticas de privacidade e termos de uso.
             </p>
           </section>
 
@@ -84,12 +87,12 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onBackHome }) => {
               5. Responsável pelo tratamento e solicitações
             </h2>
             <p>
-              O controlador dos dados relacionados ao atendimento é <strong>Joel Júnior</strong>, responsável pelo <strong>Chalé JK</strong> (Pirenópolis, Goiás). O crédito de desenvolvimento exibido no rodapé refere-se apenas à autoria técnica do site e não define a GDR Tech como controladora dos dados.
+              O responsável pelo tratamento dos dados relacionados ao atendimento é <strong>{SITE_CONFIG.contact.responsibleName}</strong>, anfitrião do <strong>{SITE_CONFIG.name}</strong> ({SITE_CONFIG.location.city}, {SITE_CONFIG.location.state}). O crédito de desenvolvimento exibido no rodapé refere-se apenas à autoria técnica do site e não define a {SITE_CONFIG.developer.name} como responsável pela hospedagem ou pelo tratamento dos dados.
             </p>
             <p>
               Canal oficial para dúvidas e solicitações de privacidade:{' '}
               <a
-                href={CHALE_INFO.whatsapp}
+                href={buildWhatsAppUrl({ type: 'general' })}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold text-brand-dark underline underline-offset-4 hover:text-brand-medium"
@@ -102,6 +105,6 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onBackHome }) => {
           </section>
         </div>
       </div>
-    </motion.section>
+    </section>
   );
 };
