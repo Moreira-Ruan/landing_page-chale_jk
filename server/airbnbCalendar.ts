@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   parseICalendar,
   type SanitizedBlockedPeriod,
-} from './calendarParser';
+} from './calendarParser.js';
 
 export type AvailabilitySyncStatus =
   | 'success'

@@ -1,5 +1,5 @@
 import ical from 'node-ical';
-import { addDays, compareISODates, formatISODate } from '../src/utils/dates';
+import { addDays, compareISODates, formatISODate } from '../src/utils/dates.js';
 
 export interface SanitizedBlockedPeriod {
   startDate: string;
