@@ -122,8 +122,6 @@ export function buildWhatsAppMessage(payload: WhatsAppInquiryPayload): string {
           }
         }
 
-        lines.push('Taxa de limpeza: Inclusa');
-
         if (totalStr) {
           lines.push('', `*Total estimado: ${totalStr}*`);
         }

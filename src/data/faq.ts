@@ -90,9 +90,9 @@ export function getFaqs(
     },
     {
       id: 'f14',
-      question: 'A taxa de limpeza está inclusa?',
+      question: 'Como devemos deixar o chalé no check-out?',
       answer:
-        'Sim. A taxa de limpeza já está inclusa no valor da hospedagem. Pedimos apenas a gentileza de recolher o lixo e manter o espaço organizado antes da saída.',
+        'Antes da saída, pedimos que recolham o lixo e deixem o chalé organizado.',
     },
     {
       id: 'f15',

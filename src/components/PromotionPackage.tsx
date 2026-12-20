@@ -245,7 +245,7 @@ export const PromotionPackage: React.FC<PromotionPackageProps> = ({
                   {formattedPrice ?? 'Valor sob consulta'}
                 </p>
                 <p className="text-xs sm:text-sm text-brand-dark/80 mt-1">
-                  Três noites para o casal, com taxa de limpeza inclusa.
+                  Três noites para o casal.
                 </p>
               </div>
 

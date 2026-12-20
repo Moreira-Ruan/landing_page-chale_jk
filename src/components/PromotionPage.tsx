@@ -1,5 +1,4 @@
 import React from 'react';
-import { ArrowLeft } from 'lucide-react';
 import { getAllBlockedPeriods } from '../config/availability';
 import { GALLERY_ITEMS } from '../data/gallery';
 import { useAvailability } from '../hooks/useAvailability';
@@ -35,26 +34,12 @@ export const PromotionPage: React.FC<PromotionPageProps> = ({
 
   return (
     <div id={`promotion-page-${campaign.slug}`}>
-      {/* Barra discreta de retorno ao início */}
-      <div className="bg-[#172416] px-4 sm:px-6 lg:px-8 pt-4">
-        <div className="max-w-[1240px] mx-auto">
-          <a
-            href="/"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigateHome();
-            }}
-            className="inline-flex items-center gap-2 min-h-[40px] text-xs sm:text-sm font-sans font-medium text-brand-cream/80 hover:text-brand-cream transition-colors"
-            id="promotion-back-home"
-          >
-            <ArrowLeft size={15} strokeWidth={1.85} aria-hidden="true" />
-            <span>Voltar para o Chalé JK</span>
-          </a>
-        </div>
-      </div>
-
-      {/* 1. Hero exclusiva da campanha */}
-      <PromotionHero campaign={campaign} onNavigateHome={onNavigateHome} />
+      {/* 1. Hero exclusiva da campanha (inclui retorno discreto ao início) */}
+      <PromotionHero
+        campaign={campaign}
+        effectiveStatus={effectiveStatus}
+        onNavigateHome={onNavigateHome}
+      />
 
       {/* 2. Apresentação do pacote único e canais de consulta */}
       <PromotionPackage

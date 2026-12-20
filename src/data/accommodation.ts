@@ -10,7 +10,7 @@ export const ACCOMMODATION: Accommodation = {
   shortDescription:
     'Chalé para casais em Pirenópolis, com hidromassagem aquecida, deck de madeira e uma vista privilegiada para a natureza.',
   fullDescription:
-    'O Chalé JK é uma cabana exclusiva para casais com cerca de 100 m² de área total (85 m² internos e deck de 2,20 × 8,50 m), fachada envidraçada, sala com Smart TV de 75 polegadas e Alexa, cozinha equipada com cooktop de indução, mezanino com cama king size, banheira de hidromassagem aquecida e área externa exclusiva com rede suspensa e fogueira.',
+    'O Chalé JK é uma cabana exclusiva para casais com cerca de 100 m² de área total (85 m² internos e deck de 2,20 × 8,50 m), fachada envidraçada, sala com Smart TV de 75 polegadas e Alexa, cozinha equipada com cooktop de indução, mezanino com cama queen size, banheira de hidromassagem aquecida e área externa exclusiva com rede suspensa e fogueira.',
   maxGuests: {
     status: 'confirmed',
     value: 2,
@@ -34,16 +34,16 @@ export const ACCOMMODATION: Accommodation = {
   bedrooms: {
     status: 'confirmed',
     value: 1,
-    note: 'Dormitório no mezanino superior com cama king size.',
+    note: 'Dormitório no mezanino superior com cama queen size.',
   },
   beds: {
     status: 'confirmed',
     value: 1,
-    note: 'Uma cama king size com quatro travesseiros, enxoval, cobre-leito e cobertores.',
+    note: 'Uma cama queen size com quatro travesseiros, enxoval, cobre-leito e cobertores.',
   },
   bedType: {
     status: 'confirmed',
-    value: 'King size',
+    value: 'Queen size',
   },
   bathrooms: {
     status: 'confirmed',
@@ -89,7 +89,7 @@ export const ACCOMMODATION: Accommodation = {
     value: [
       'Hospedagem exclusiva para um casal de adultos; não são permitidos hóspedes adicionais, crianças, bebês, visitas externas ou animais de estimação.',
       'Para preservar a tranquilidade do ambiente, é permitido apenas som ambiente por meio da Alexa disponível no chalé, sem uso de caixas de som.',
-      'Taxa de limpeza inclusa; solicita-se recolher o lixo e manter o espaço organizado antes da saída.',
+      'Antes da saída, pedimos que recolham o lixo e deixem o chalé organizado.',
     ],
   },
   cancellationPolicy: {

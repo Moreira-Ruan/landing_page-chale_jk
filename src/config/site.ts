@@ -52,7 +52,7 @@ export const SITE_CONFIG: SiteConfig = {
   name: 'Chalé JK',
   slogan: 'A sua cabana dentro de Piri',
   description:
-    'Chalé romântico em Pirenópolis com hidromassagem, cama king size e deck privativo em meio à natureza, a 5 minutos do Centro Histórico. Consulte as datas.',
+    'Chalé romântico em Pirenópolis com hidromassagem, cama queen size e deck privativo em meio à natureza, a 5 minutos do Centro Histórico. Consulte as datas.',
   domain: 'https://www.chalejkpiri.com.br',
   location: {
     city: 'Pirenópolis',

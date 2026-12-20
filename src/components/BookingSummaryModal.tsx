@@ -366,13 +366,6 @@ export const BookingSummaryModal: React.FC<BookingSummaryModalProps> = ({
                         </li>
                       );
                     })}
-
-                    <li className="flex items-baseline justify-between gap-4 text-brand-dark/85">
-                      <span>Taxa de limpeza</span>
-                      <span className="whitespace-nowrap font-medium text-brand-dark">
-                        Inclusa
-                      </span>
-                    </li>
                   </ul>
 
                   <div className="border-t border-brand-dark/10 pt-3.5 space-y-2">

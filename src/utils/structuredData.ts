@@ -134,7 +134,7 @@ export function buildHomeStructuredData(
         bed: {
           '@type': 'BedDetails',
           numberOfBeds: ACCOMMODATION.beds.value ?? 1,
-          typeOfBed: ACCOMMODATION.bedType.value ?? 'King size',
+          typeOfBed: ACCOMMODATION.bedType.value ?? 'Queen size',
         },
         amenityFeature: confirmedAmenities,
       },

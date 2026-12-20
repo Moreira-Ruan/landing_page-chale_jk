@@ -263,13 +263,13 @@ Substituídos os antigos `src/data.ts` e `src/types.ts` por módulos especializa
 ## Fase 2 (Etapa 5) — Seção de Comodidades Reais e Modal Completo
 - **Aprovação da etapa anterior:** galeria fotográfica e visualizador ampliado testados e aprovados em dispositivo móvel físico pelo responsável pelo projeto.
 - **Informações reais confirmadas e atualizadas na modelagem (`src/data/amenities.ts`, `src/data/accommodation.ts`, `src/types/accommodation.ts`):**
-  - Confirmados: cama king size, enxoval, ar-condicionado (apenas função de refrigeração), Wi-Fi de alta velocidade, Smart TV com streaming, cooktop (identificador alterado de `cooktop-inducao` para `cooktop`), utensílios de cozinha, banheira de hidromassagem, deck de madeira, rede suspensa, espaço para fogueira (acesso pela escada do deck), vista para a natureza e estacionamento privativo.
-  - Itens que estavam agrupados foram separados em entradas independentes (`cama-king-size` e `enxoval`; `cooktop` e `utensilios-cozinha`; `deck-madeira`, `rede-suspensa` e `espaco-fogueira`).
+  - Confirmados: cama queen size, enxoval, ar-condicionado (apenas função de refrigeração), Wi-Fi de alta velocidade, Smart TV com streaming, cooktop (identificador alterado de `cooktop-inducao` para `cooktop`), utensílios de cozinha, banheira de hidromassagem, deck de madeira, rede suspensa, espaço para fogueira (acesso pela escada do deck), vista para a natureza e estacionamento privativo.
+  - Itens que estavam agrupados foram separados em entradas independentes (`cama-queen-size` e `enxoval`; `cooktop` e `utensilios-cozinha`; `deck-madeira`, `rede-suspensa` e `espaco-fogueira`).
   - Acessibilidade registrada em `ACCOMMODATION.accessibility` (`status: 'unavailable'`) e em `ACCESSIBILITY_INFO` (o chalé possui escadas e não dispõe de acesso integral sem degraus, inclusive para a fogueira), sem tratá-la como comodidade disponível.
   - `ExtraService` (`src/types/booking.ts`) expandido com `imageUrl`, `requiresScheduling`, `minimumNoticeHours` e `order`, mantendo `src/data/extras.ts` vazio e funcionalidades comerciais desativadas em `src/config/features.ts`.
 - **Interface (`src/components/AmenitiesSection.tsx`, `src/components/AmenitiesModal.tsx`, `src/components/AmenityIcon.tsx`):**
   - Seção `#comodidades` inserida após `AccommodationSection` e antes de `LocationSection`, alinhada em `max-w-[1240px]` com divisória discreta e copy *“Conforto em cada detalhe”*.
-  - Grid com 8 destaques ordenados (`Cama king size`, `Hidromassagem`, `Ar-condicionado`, `Wi-Fi de alta velocidade`, `Cozinha com cooktop`, `Rede suspensa` com SVG padrão Lucide, `Área de fogueira`, `Estacionamento privativo`), `4×2` no desktop e `2×4` no mobile, sem cards nem badges.
+  - Grid com 8 destaques ordenados (`Cama queen size`, `Hidromassagem`, `Ar-condicionado`, `Wi-Fi de alta velocidade`, `Cozinha com cooktop`, `Rede suspensa` com SVG padrão Lucide, `Área de fogueira`, `Estacionamento privativo`), `4×2` no desktop e `2×4` no mobile, sem cards nem badges.
   - Botão **Ver todas as comodidades** (`Plus`) abre `AmenitiesModal` (`role="dialog"`, `aria-modal="true"`, focus trap, `Escape`, bloqueio de scroll, restauração de foco, centralizado no desktop e tela cheia com safe-area no mobile) exibindo apenas categorias e itens confirmados + bloco informativo **Informações sobre o acesso** ao final.
   - Link **Comodidades** (`/#comodidades`) adicionado ao `Header.tsx` mantendo centralização do logotipo e breakpoints responsivos para 5 itens.
 - **Documentação:** `PENDENCIAS_PROPRIETARIO.md` atualizado removendo itens já respondidos e mantendo pendências específicas (aquecimento da hidromassagem, itens do enxoval, eletrodomésticos, itens de banho, fornecimento de lenha, assinaturas de streaming, cobertura do estacionamento e serviços adicionais).
@@ -280,7 +280,7 @@ Substituídos os antigos `src/data.ts` e `src/types.ts` por módulos especializa
 
 ## Fase 2 (Etapa 6) — Sistema de Consulta de Hospedagem (WhatsApp + Airbnb)
 - **Dados comerciais confirmados (`src/config/site.ts`, `src/data/accommodation.ts`, `src/data/amenities.ts`):**
-  - Acomodação exclusiva para casais: `2 adultos`, `1 quarto`, `1 cama king size`, `1 banheiro`, `Espaço inteiro`.
+  - Acomodação exclusiva para casais: `2 adultos`, `1 quarto`, `1 cama queen size`, `1 banheiro`, `Espaço inteiro`.
   - WhatsApp oficial cadastrado: `+55 62 99260-0095` (`5562992600095`), preservando `https://wa.link/h1aq0t` apenas como fallback.
   - URL oficial do Airbnb cadastrada sem parâmetros de rastreamento: `https://www.airbnb.com.br/rooms/1838357965560157052`.
   - Registrado em `src/data/amenities.ts` o item planejado `varal-luzes-fogueira` com `status: 'pending'` até confirmação da instalação.
@@ -359,7 +359,7 @@ Substituídos os antigos `src/data.ts` e `src/types.ts` por módulos especializa
 - **Scrollspy do Header (`src/components/Header.tsx`, `src/App.tsx`):**
   - Recebe `currentPath` do `App.tsx`; fora da home (`/privacidade`, `/reveillon-em-pirenopolis`), nenhum item do menu fica destacado.
   - Na home, substituiu a leitura parcial de `IntersectionObserver` por um cálculo determinístico baseado em `getBoundingClientRect()` e na altura real do `#main-header` em `scroll`/`resize`, destacando corretamente **Início**, **O Chalé**, **Comodidades**, **Localização** e **Dúvidas**.
-- **Comodidades (`src/components/AmenitiesSection.tsx`):** descrição atualizada para *“Da cama king size à rede suspensa no deck, cada espaço convida você a desacelerar.”*, preservando o layout e os 8 destaques aprovados.
+- **Comodidades (`src/components/AmenitiesSection.tsx`):** descrição atualizada para *“Da cama queen size à rede suspensa no deck, cada espaço convida você a desacelerar.”*, preservando o layout e os 8 destaques aprovados.
 - **Localização e privacidade (`src/components/LocationSection.tsx`, `src/config/site.ts`, `src/utils/whatsapp.ts`):**
   - Seção `#localizacao` redesenhada em duas colunas editoriais alinhadas à esquerda: lista elegante *“Explore Pirenópolis”* (destinos públicos com ícone Lucide, tempo estimado e link de rota pública) à esquerda e bloco verde floresta *“Chalé JK Pirenópolis”* à direita.
   - **Privacidade real:** removidos os links privados diretos de Google Maps e Waze do código-fonte e do bundle público (`googleMapsUrl` e `wazeUrl` passam a `null` por padrão, lendo `VITE_EXACT_MAPS_URL`/`VITE_EXACT_WAZE_URL` apenas se habilitados). Quando `EFFECTIVE_FEATURES.showExactLocation === false`, exibe apenas localização geral em Pirenópolis e o CTA **Consultar localização pelo WhatsApp**.
@@ -430,7 +430,7 @@ Substituídos os antigos `src/data.ts` e `src/types.ts` por módulos especializa
 ## Fase 2 (Etapa 10b) — SEO Local, Metadados da Home e Dados Estruturados JSON-LD (`A2`)
 - **Metadados da homepage alinhados (`index.html`, `src/App.tsx`, `src/config/site.ts`, `metadata.json`):**
   - `title` / `og:title` / `twitter:title`: `Chalé em Pirenópolis para Casal com Hidromassagem | Chalé JK`
-  - `description` / `og:description` / `twitter:description`: `Chalé romântico em Pirenópolis com hidromassagem, cama king size e deck privativo em meio à natureza, a 5 minutos do Centro Histórico. Consulte as datas.`
+  - `description` / `og:description` / `twitter:description`: `Chalé romântico em Pirenópolis com hidromassagem, cama queen size e deck privativo em meio à natureza, a 5 minutos do Centro Histórico. Consulte as datas.`
   - `canonical`: `https://www.chalejkpiri.com.br/`
   - Metadados de `/privacidade` e campanhas preservados sem alteração.
 - **Coordenadas centrais e consistência (`src/config/site.ts`):**
@@ -438,7 +438,7 @@ Substituídos os antigos `src/data.ts` e `src/types.ts` por módulos especializa
 - **Gerador centralizado de JSON-LD (`src/utils/structuredData.ts`, `src/entry-server.tsx`, `scripts/prerender.mjs`):**
   - `@graph` preservado com `@id`s estáveis (`#website`, `#webpage`, `#lodging`, `#accommodation`).
   - `LodgingBusiness` (`Chalé JK Pirenópolis`) enriquecido com `GeoCoordinates` (`-15.862708, -48.977089`), `PostalAddress` (`Pirenópolis`, `GO`, `BR`), `hasMap`, `telephone: "+5562992600095"`, `sameAs` (Instagram e Airbnb oficiais) e `13` `LocationFeatureSpecification` confirmadas (incluindo Smart TV com streaming, enxoval, utensílios de cozinha e vista para a natureza).
-  - `Accommodation` atualizado com `accommodationCategory: "Espaço inteiro"`, `1` quarto, `1` banheiro, `2 adultos`, `1 cama King size` e `amenityFeature` confirmadas, sem inventar endereço de rua, CEP, preços, avaliações ou horários de check-in/out.
+  - `Accommodation` atualizado com `accommodationCategory: "Espaço inteiro"`, `1` quarto, `1` banheiro, `2 adultos`, `1 cama Queen size` e `amenityFeature` confirmadas, sem inventar endereço de rua, CEP, preços, avaliações ou horários de check-in/out.
   - Propriedade `image` de `LodgingBusiness` e `Accommodation` injetada dinamicamente na pré-renderização com **7 fotografias reais** da acomodação (`hidromassagem`, `fachada`, `deck-madeira`, `sala`, `quarto`, `cozinha`, `banheiro`) usando as URLs com hash real de `dist/assets/` (`1080×1440` `.webp`).
 - **Auditoria de `alt` e referências legadas:** todos os atributos `alt` em `src/data/gallery.ts`, `HeroSection.tsx`, `Logo.tsx`, `PhotoLightbox.tsx` e `public/404.html` estão naturais em português, fiéis ao conteúdo visual e sem repetição artificial de palavras-chave.
 - **Validações:** `npm run lint`, `npm run build` e `VITE_ENABLE_COMMERCIAL_INQUIRY=true npm run build` passaram; script de validação confirmou JSON-LD válido, `@id`s íntegros, coordenadas exatas, todas as 7 imagens existentes em `dist/assets/`, `0` ocorrências de `opacity:0` em `dist/index.html` (`61,3 kB`) e `dist/privacidade/index.html` (`17,8 kB`), e `dist/404.html` com `noindex`. Validação externa no Rich Results Test / Schema Markup Validator e navegador ao vivo permanece pendente para após a publicação ou túnel público.
@@ -466,7 +466,7 @@ Substituídos os antigos `src/data.ts` e `src/types.ts` por módulos especializa
   - Registrados sinal de `30%` em até `24h`, taxa de limpeza inclusa (`cleaningFeeCents: 0`), meios de pagamento (`pix`, `cash`, `credit_card`, `debit_card`), ausência de caução (`noSecurityDeposit: true`) e dados contratuais internos (nome, CPF, e-mail, telefone — sem formulário no site).
   - Atualizados área total (`100 m²` / `85 m²` internos + deck `2,20 × 8,50 m`), atendimento 24h no WhatsApp, check-in `14:00`, check-out `11:00`, política de cancelamento/remarcação (7 dias / crédito 6 meses) e indisponibilidade para pets, crianças, bebês e visitas externas.
 - **Comodidades (`src/data/amenities.ts`, `src/components/AmenityIcon.tsx`, `src/types/accommodation.ts`):**
-  - Atualizados os 8 destaques da home (`Cama king size`, `Hidromassagem aquecida`, `Ar-condicionado`, `Wi-Fi de 200 Mbps`, `Cozinha equipada`, `Rede suspensa`, `Fogueira com lenha inclusa`, `Estacionamento privativo`).
+  - Atualizados os 8 destaques da home (`Cama queen size`, `Hidromassagem aquecida`, `Ar-condicionado`, `Wi-Fi de 200 Mbps`, `Cozinha equipada`, `Rede suspensa`, `Fogueira com lenha inclusa`, `Estacionamento privativo`).
   - Modal organizado em 7 categorias (`Quarto e conforto`, `Banheiro e hidromassagem`, `Cozinha`, `Entretenimento e conectividade`, `Área externa`, `Acesso e estacionamento`, `Segurança e privacidade`) + bloco transparente de acessibilidade e privacidade.
 - **Copy comercial e Localização (`HeroSection.tsx`, `AccommodationSection.tsx`, `AmenitiesSection.tsx`, `LocationSection.tsx`):**
   - Atualizados subtítulo da hero, descrição de *Conheça o Chalé JK*, descrição de *Comodidades* e resumo de acesso (`~300 m` de estrada de terra acessível a carros baixos, transporte por app e entregas locais, sem endereço textual nem nome de fazenda).
@@ -481,7 +481,7 @@ Substituídos os antigos `src/data.ts` e `src/types.ts` por módulos especializa
 
 ## Fase 2 (Etapa 12) — Refinamento do Modal de Comodidades e Motor de Tarifas
 - **Modal de Comodidades (`src/data/amenities.ts`):**
-  - Eliminadas redundâncias entre `cama-king-size` e `enxoval-cama`, e entre `cooktop` e `eletrodomesticos-cozinha`; removidas as notas *"Disponível a partir da abertura em 26/12/2026"* de `guarda-roupas` e `secador-cabelo`, adotando títulos curtos e descrições complementares.
+  - Eliminadas redundâncias entre `cama-queen-size` e `enxoval-cama`, e entre `cooktop` e `eletrodomesticos-cozinha`; removidas as notas *"Disponível a partir da abertura em 26/12/2026"* de `guarda-roupas` e `secador-cabelo`, adotando títulos curtos e descrições complementares.
 - **Motor de Tarifas e Regras Comerciais (funções puras em TypeScript):**
   - Criados `src/types/pricing.ts`, `src/config/pricing.ts`, `src/config/holidays.ts`, `src/config/availability.ts`, `src/utils/bookingRules.ts` e `src/utils/pricing.ts`.
   - Implementadas tarifas por dia da semana em centavos (`R$ 649` seg–qua, `R$ 749` qui–sex, `R$ 799` sáb–dom), feriados (`R$ 899`/noite em toda a reserva sem desconto), Réveillon 2027 (`R$ 1.249`/noite no pacote de 3 noites a partir de `29/12/2026`, consulta manual para entradas anteriores atravessando a virada), desconto de `10%` para `3+` noites elegíveis, abertura em `26/12/2026`, bloqueio semiaberto `23/01/2027 → 24/01/2027` e cálculo de sinal (`30%`) + saldo garantindo `sinal + saldo = total`.
@@ -553,3 +553,9 @@ Substituídos os antigos `src/data.ts` e `src/types.ts` por módulos especializa
   - `ACCOMMODATION.shortDescription` atualizada para *"Chalé para casais em Pirenópolis, com hidromassagem aquecida, deck de madeira e uma vista privilegiada para a natureza."*
 - **Documentação e validações:** criado [CHECKLIST_PUBLICACAO.md](file:///Volumes/SSD_Externo/Desenvolvimento/Chal%C3%A9%20JK/chal%C3%A9-jk-piren%C3%B3polis/CHECKLIST_PUBLICACAO.md) e atualizado [AUDITORIA_FINAL_DEPLOY.md](file:///Volumes/SSD_Externo/Desenvolvimento/Chal%C3%A9%20JK/chal%C3%A9-jk-piren%C3%B3polis/AUDITORIA_FINAL_DEPLOY.md). `npm run lint`, **51/51 testes**, `npm run build` (pré-lançamento) e `VITE_ENABLE_COMMERCIAL_INQUIRY=true npm run build` (comercial) aprovados sem vazamentos. Projeto pronto para o Preview Deployment da Vercel.
 - **Correção P1.2 (ESM Serverless na Vercel — `20/12/2026`):** corrigido `ERR_MODULE_NOT_FOUND` em `GET /api/availability` no Preview da Vercel adicionando extensões `.js` explícitas nos imports relativos da cadeia server-side (`api/availability.ts`, `server/airbnbCalendar.ts`, `server/calendarParser.ts`), validado em compilação + execução direta em Node.js ESM puro (`HTTP 200`).
+- **Refinamento visual da Hero de Réveillon 2027 (`/reveillon-em-pirenopolis` — `20/12/2026`):**
+  - Substituída a antiga composição de duas colunas por hero full-bleed em `PromotionHero.tsx` utilizando a fotografia real `deck-madeira` (centralizada em `theme.heroImageSlug` de `src/data/promotions.ts`), com degradê horizontal em verde profundo no desktop e degradê vertical no mobile.
+  - Link discreto *"Voltar para o Chalé JK"* integrado no topo da hero (removendo a faixa separada em `PromotionPage.tsx`).
+  - Hierarquia comercial derivada exclusivamente de `campaign` (`RÉVEILLON 2027 · PIRENÓPOLIS, GO`, *"Uma virada de ano só de vocês."*, `3 noites · 2 adultos · A partir de 29/12`, `R$ 3.747,00` pelo pacote para o casal, CTAs **Conhecer o pacote** e **Consultar pelo WhatsApp**), ocultando oferta ativa quando `effectiveStatus` for `sold_out` ou `ended`, com `0` ocorrências de `opacity: 0` no SSR.
+
+- Cama queen size. Omitir a menção à taxa de limpeza no site e no WhatsApp, mantendo preços e orientação de organização no check-out.

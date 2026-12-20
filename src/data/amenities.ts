@@ -27,8 +27,8 @@ export const AMENITIES: AmenityItem[] = [
   // 8 DESTAQUES PRINCIPAIS DA HOMEPAGE (ordem exata)
   // =========================================================================
   {
-    id: 'cama-king-size',
-    name: 'Cama king size',
+    id: 'cama-queen-size',
+    name: 'Cama queen size',
     category: 'bedroom-comfort',
     icon: 'BedDouble',
     status: 'confirmed',
