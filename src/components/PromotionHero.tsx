@@ -79,8 +79,8 @@ export const PromotionHero: React.FC<PromotionHeroProps> = ({
 
           {/* Degradê horizontal no desktop (verde profundo à esquerda, luminoso à direita) */}
           <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#132012]/90 via-[#172416]/70 via-50% to-[#172416]/15" />
-          {/* Degradê vertical discreto no mobile preservando legibilidade */}
-          <div className="md:hidden absolute inset-0 bg-gradient-to-b from-[#132012]/72 via-[#172416]/60 to-[#132012]/88" />
+          {/* No mobile, reforçar o contraste no centro, atrás do texto */}
+          <div className="md:hidden absolute inset-0 bg-[linear-gradient(180deg,rgba(19,32,18,0.58)_0%,rgba(19,32,18,0.80)_24%,rgba(15,26,14,0.84)_52%,rgba(19,32,18,0.80)_76%,rgba(19,32,18,0.68)_100%)]" />
           {/* Vinheta superior sutil para sustentar o link de retorno */}
           <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/30 to-transparent" />
         </div>
