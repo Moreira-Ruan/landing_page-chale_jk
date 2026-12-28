@@ -1,5 +1,6 @@
 export interface SiteConfig {
   name: string;
+  homeTitle: string;
   slogan: string;
   description: string;
   domain: string;
@@ -50,9 +51,10 @@ const OFFICIAL_COORDINATES = {
 
 export const SITE_CONFIG: SiteConfig = {
   name: 'Chalé JK',
+  homeTitle: 'Chalé em Pirenópolis com Hidromassagem | Chalé JK',
   slogan: 'A sua cabana dentro de Piri',
   description:
-    'Chalé romântico em Pirenópolis com hidromassagem, cama queen size e deck privativo em meio à natureza, a 5 minutos do Centro Histórico. Consulte as datas.',
+    'Chalé romântico em Pirenópolis para dois, com hidromassagem aquecida, vista panorâmica e deck privativo. A 5 minutos do Centro Histórico. Consulte as datas.',
   domain: 'https://www.chalejkpiri.com.br',
   location: {
     city: 'Pirenópolis',
@@ -85,5 +87,25 @@ export const SITE_CONFIG: SiteConfig = {
   developer: {
     name: 'GDR Tech',
     url: 'https://gdrtech.com.br/',
+  },
+};
+
+export interface PageLastModifiedConfig {
+  home: string | null;
+  privacy: string | null;
+  promotions: Record<string, string | null>;
+}
+
+/**
+ * Datas explícitas da última atualização significativa de conteúdo por rota (YYYY-MM-DD).
+ * Para atualizar no futuro: altere apenas a data da rota cujo conteúdo ou SEO foi
+ * efetivamente modificado; defina como `null` (ou omita a campanha) quando não houver
+ * data confiável, fazendo com que `<lastmod>` seja omitido no sitemap.xml.
+ */
+export const PAGE_LAST_MODIFIED: PageLastModifiedConfig = {
+  home: '2026-12-27',
+  privacy: '2026-12-19',
+  promotions: {
+    'reveillon-em-pirenopolis': '2026-12-27',
   },
 };

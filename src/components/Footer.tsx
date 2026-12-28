@@ -4,14 +4,19 @@ import { Logo } from './Logo';
 import { ProgressiveReveal } from './ProgressiveReveal';
 import { EFFECTIVE_FEATURES } from '../config/features';
 import { SITE_CONFIG } from '../config/site';
+import { getAnalyticsPageType, trackAnalyticsEvent } from '../services/analytics';
 import { buildAirbnbUrl } from '../utils/airbnb';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 
 interface FooterProps {
   onNavigate?: (path: string, hash?: string) => void;
+  onOpenCookiePreferences?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+export const Footer: React.FC<FooterProps> = ({
+  onNavigate,
+  onOpenCookiePreferences,
+}) => {
   const currentYear = new Date().getFullYear();
   const isInquiryEnabled = EFFECTIVE_FEATURES.availabilityInquiryEnabled;
   const whatsappUrl = buildWhatsAppUrl({ type: 'general' });
@@ -47,7 +52,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
           {/* Grupo 2 — Navegação */}
           <div className="lg:col-span-3 flex flex-col items-start gap-3.5">
-            <h4 className="font-sans font-semibold text-xs tracking-[0.14em] uppercase text-brand-cream/55">
+            <h4 className="font-sans font-semibold text-xs tracking-[0.14em] uppercase text-brand-cream/75">
               Navegação
             </h4>
             <ul className="space-y-2.5 text-sm font-light">
@@ -101,7 +106,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
           {/* Grupo 3 — Reservas e Contato */}
           <div className="lg:col-span-3 flex flex-col items-start gap-3.5">
-            <h4 className="font-sans font-semibold text-xs tracking-[0.14em] uppercase text-brand-cream/55">
+            <h4 className="font-sans font-semibold text-xs tracking-[0.14em] uppercase text-brand-cream/75">
               Reservas e Contato
             </h4>
             <ul className="space-y-2.5 text-sm font-light">
@@ -122,6 +127,14 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() =>
+                    trackAnalyticsEvent('whatsapp_inquiry_click', {
+                      section: 'footer',
+                      placement: 'contact_list',
+                      channel: 'whatsapp',
+                      page_type: getAnalyticsPageType(),
+                    })
+                  }
                   className="inline-flex items-center gap-2 text-brand-cream/85 hover:text-brand-cream transition-colors"
                   id="footer-whatsapp"
                 >
@@ -138,6 +151,14 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   href={airbnbUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() =>
+                    trackAnalyticsEvent('airbnb_channel_click', {
+                      section: 'footer',
+                      placement: 'contact_list',
+                      channel: 'airbnb',
+                      page_type: getAnalyticsPageType(),
+                    })
+                  }
                   className="inline-flex items-center gap-2 text-brand-cream/85 hover:text-brand-cream transition-colors"
                   id="footer-airbnb"
                 >
@@ -170,7 +191,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
           {/* Grupo 4 — Informações */}
           <div className="lg:col-span-2 flex flex-col items-start gap-3.5">
-            <h4 className="font-sans font-semibold text-xs tracking-[0.14em] uppercase text-brand-cream/55">
+            <h4 className="font-sans font-semibold text-xs tracking-[0.14em] uppercase text-brand-cream/75">
               Informações
             </h4>
             <ul className="space-y-2.5 text-sm font-light">
@@ -179,7 +200,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   size={15}
                   strokeWidth={1.75}
                   aria-hidden="true"
-                  className="text-brand-cream/65 shrink-0"
+                  className="text-brand-cream/75 shrink-0"
                 />
                 <span>
                   {SITE_CONFIG.location.city}, {SITE_CONFIG.location.state}
@@ -195,6 +216,18 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   Política de Privacidade
                 </a>
               </li>
+              {onOpenCookiePreferences && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={onOpenCookiePreferences}
+                    className="text-brand-cream/85 hover:text-brand-cream hover:underline underline-offset-4 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cream rounded-sm"
+                    id="footer-cookie-preferences"
+                  >
+                    Preferências de cookies
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
         </div>

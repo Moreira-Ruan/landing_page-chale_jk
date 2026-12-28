@@ -1,11 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
+import {
+  MOTION_EASE_CSS,
+  MOTION_TIMING,
+  MOTION_VIEWPORT,
+} from '../config/motion';
 
 interface ProgressiveRevealProps {
   children: React.ReactNode;
   className?: string;
   id?: string;
   delayMs?: number;
+  durationMs?: number;
+  distancePx?: number;
+  initialScale?: number;
   as?: 'div' | 'footer' | 'li';
 }
 
@@ -13,13 +21,16 @@ interface ProgressiveRevealProps {
  * Melhoria progressiva compatível com SSG:
  * - No HTML pré-renderizado e na hidratação inicial, mantém opacity: 1 (zero opacity:0).
  * - Após hidratar no cliente, se o elemento ainda estiver abaixo da viewport e
- *   prefers-reduced-motion estiver desativado, aplica entrada suave ao entrar na tela.
+ *   prefers-reduced-motion estiver desativado, aplica entrada suave uma única vez.
  */
 export const ProgressiveReveal: React.FC<ProgressiveRevealProps> = ({
   children,
   className = '',
   id,
   delayMs = 0,
+  durationMs = MOTION_TIMING.revealMs,
+  distancePx = 18,
+  initialScale = 1,
   as = 'div',
 }) => {
   const shouldReduceMotion = useReducedMotion();
@@ -30,7 +41,11 @@ export const ProgressiveReveal: React.FC<ProgressiveRevealProps> = ({
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || shouldReduceMotion || typeof IntersectionObserver === 'undefined') {
+    if (
+      !el ||
+      shouldReduceMotion ||
+      typeof IntersectionObserver === 'undefined'
+    ) {
       return;
     }
 
@@ -49,24 +64,30 @@ export const ProgressiveReveal: React.FC<ProgressiveRevealProps> = ({
           observer.disconnect();
         }
       },
-      { threshold: 0.05, rootMargin: '0px 0px -24px 0px' },
+      {
+        threshold: MOTION_VIEWPORT.threshold,
+        rootMargin: MOTION_VIEWPORT.rootMargin,
+      },
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, [shouldReduceMotion]);
 
+  const hasScale = initialScale !== 1;
   const progressiveStyle: React.CSSProperties | undefined =
     revealState === 'ready'
       ? {
           opacity: 0,
-          transform: 'translateY(12px)',
+          transform: hasScale
+            ? `translateY(${distancePx}px) scale(${initialScale})`
+            : `translateY(${distancePx}px)`,
         }
       : revealState === 'shown'
         ? {
             opacity: 1,
-            transform: 'translateY(0)',
-            transition: `opacity 460ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms, transform 460ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms`,
+            transform: hasScale ? 'translateY(0) scale(1)' : 'translateY(0)',
+            transition: `opacity ${durationMs}ms ${MOTION_EASE_CSS} ${delayMs}ms, transform ${durationMs}ms ${MOTION_EASE_CSS} ${delayMs}ms`,
           }
         : undefined;
 

@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { CalendarDays, Instagram, Menu, MessageCircle, X } from 'lucide-react';
 import { Logo } from './Logo';
 import { EFFECTIVE_FEATURES } from '../config/features';
+import { shouldPlayInitialHeroSequence } from '../config/motion';
 import { SITE_CONFIG } from '../config/site';
+import { getAnalyticsPageType, trackAnalyticsEvent } from '../services/analytics';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 
 interface HeaderProps {
@@ -58,6 +60,7 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigate,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [playNavEntrance] = useState(() => shouldPlayInitialHeroSequence());
   const [isScrolled, setIsScrolled] = useState(false);
   const isHomePage = currentPath === '/';
   const [activeSection, setActiveSection] = useState<SectionKey | null>(() =>
@@ -200,7 +203,11 @@ export const Header: React.FC<HeaderProps> = ({
       }`}
       id="main-header"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div
+        className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${
+          playNavEntrance ? 'jk-nav-inner-enter' : ''
+        }`}
+      >
         <div className="flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] h-[76px] md:h-[96px] gap-4">
           {/* Coluna Esquerda: Navegação Desktop */}
           <nav
@@ -218,7 +225,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className={`relative py-2 text-[11px] lg:text-xs font-sans font-semibold uppercase tracking-[0.09em] xl:tracking-[0.11em] transition-colors duration-200 after:content-[''] after:absolute after:bottom-0.5 after:left-0 after:h-[1.5px] after:bg-brand-dark after:transition-[width] after:duration-200 ${
                     isActive
                       ? 'text-brand-dark after:w-full'
-                      : 'text-brand-dark/70 hover:text-brand-dark after:w-0 hover:after:w-full'
+                      : 'text-brand-dark/80 hover:text-brand-dark after:w-0 hover:after:w-full'
                   }`}
                 >
                   {item.label}
@@ -256,6 +263,14 @@ export const Header: React.FC<HeaderProps> = ({
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() =>
+                  trackAnalyticsEvent('whatsapp_inquiry_click', {
+                    section: 'header',
+                    placement: 'desktop_cta',
+                    channel: 'whatsapp',
+                    page_type: getAnalyticsPageType(currentPath),
+                  })
+                }
                 className="inline-flex items-center gap-2 bg-brand-dark hover:bg-brand-medium text-brand-cream px-5 py-2.5 rounded-full text-xs lg:text-sm font-medium tracking-normal transition-colors duration-200 min-h-[44px]"
                 id="header-cta-primary"
               >
@@ -287,7 +302,7 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 <AnimatePresence initial={false}>
                   {mobileMenuOpen ? (
-                    <motion.span
+                    <m.span
                       key="close-icon"
                       initial={{ opacity: 0, rotate: -45, scale: 0.8 }}
                       animate={{ opacity: 1, rotate: 0, scale: 1 }}
@@ -296,9 +311,9 @@ export const Header: React.FC<HeaderProps> = ({
                       className="absolute inset-0 flex items-center justify-center"
                     >
                       <X size={24} strokeWidth={1.75} />
-                    </motion.span>
+                    </m.span>
                   ) : (
-                    <motion.span
+                    <m.span
                       key="menu-icon"
                       initial={{ opacity: 0, rotate: 45, scale: 0.8 }}
                       animate={{ opacity: 1, rotate: 0, scale: 1 }}
@@ -307,7 +322,7 @@ export const Header: React.FC<HeaderProps> = ({
                       className="absolute inset-0 flex items-center justify-center"
                     >
                       <Menu size={24} strokeWidth={1.75} />
-                    </motion.span>
+                    </m.span>
                   )}
                 </AnimatePresence>
               </span>
@@ -319,7 +334,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Gaveta Mobile com AnimatePresence */}
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div
+          <m.div
             key="mobile-drawer"
             initial={
               shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: -8 }
@@ -380,7 +395,15 @@ export const Header: React.FC<HeaderProps> = ({
                     tabIndex={linkTabIndex}
                     className="w-full min-h-[46px] bg-brand-dark hover:bg-brand-medium text-brand-cream py-3 px-5 rounded-full text-sm font-medium text-center transition-colors duration-200 flex items-center justify-center gap-2"
                     id="mobile-cta-primary"
-                    onClick={() => setMobileMenuOpen(false)}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      trackAnalyticsEvent('whatsapp_inquiry_click', {
+                        section: 'header',
+                        placement: 'mobile_menu',
+                        channel: 'whatsapp',
+                        page_type: getAnalyticsPageType(currentPath),
+                      });
+                    }}
                   >
                     <CtaIcon size={17} strokeWidth={1.75} aria-hidden="true" />
                     <span>{ctaLabel}</span>
@@ -401,7 +424,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </a>
               </div>
             </nav>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </header>

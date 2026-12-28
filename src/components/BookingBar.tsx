@@ -1,6 +1,7 @@
 import React from 'react';
 import { CalendarDays, ExternalLink, UsersRound } from 'lucide-react';
 import { EFFECTIVE_FEATURES } from '../config/features';
+import { trackAnalyticsEvent } from '../services/analytics';
 import type { ISODateString } from '../types/booking';
 import { buildAirbnbUrl } from '../utils/airbnb';
 import { formatDatePtBr } from '../utils/dates';
@@ -53,7 +54,7 @@ export const BookingBar: React.FC<BookingBarProps> = ({
               className={`block text-sm truncate mt-0.5 ${
                 checkIn
                   ? 'font-medium text-brand-dark'
-                  : 'font-normal text-brand-dark/65'
+                  : 'font-normal text-brand-dark/75'
               }`}
             >
               {checkIn ? formatDatePtBr(checkIn) : 'Selecionar data'}
@@ -83,7 +84,7 @@ export const BookingBar: React.FC<BookingBarProps> = ({
               className={`block text-sm truncate mt-0.5 ${
                 checkOut
                   ? 'font-medium text-brand-dark'
-                  : 'font-normal text-brand-dark/65'
+                  : 'font-normal text-brand-dark/75'
               }`}
             >
               {checkOut ? formatDatePtBr(checkOut) : 'Selecionar data'}
@@ -153,7 +154,7 @@ export const BookingBar: React.FC<BookingBarProps> = ({
                 className={`block text-xs truncate mt-0.5 ${
                   checkIn
                     ? 'font-medium text-brand-dark'
-                    : 'font-normal text-brand-dark/65'
+                    : 'font-normal text-brand-dark/75'
                 }`}
               >
                 {checkIn ? formatDatePtBr(checkIn) : 'Selecionar'}
@@ -182,7 +183,7 @@ export const BookingBar: React.FC<BookingBarProps> = ({
                 className={`block text-xs truncate mt-0.5 ${
                   checkOut
                     ? 'font-medium text-brand-dark'
-                    : 'font-normal text-brand-dark/65'
+                    : 'font-normal text-brand-dark/75'
                 }`}
               >
                 {checkOut ? formatDatePtBr(checkOut) : 'Selecionar'}
@@ -215,12 +216,21 @@ export const BookingBar: React.FC<BookingBarProps> = ({
 
       {/* Acesso direto discreto ao Airbnb */}
       {EFFECTIVE_FEATURES.airbnbChannelEnabled && (
-        <p className="mt-3.5 text-center text-xs sm:text-sm text-brand-dark/70 font-sans">
+        <p className="mt-3.5 text-center text-xs sm:text-sm text-brand-dark/75 font-sans">
           Prefere reservar pela plataforma?{' '}
           <a
             href={airbnbUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() =>
+              trackAnalyticsEvent('airbnb_channel_click', {
+                section: 'booking_bar',
+                placement: 'below_bar',
+                channel: 'airbnb',
+                page_type: 'home',
+                booking_type: 'standard',
+              })
+            }
             className="inline-flex items-center gap-1 font-medium text-brand-dark hover:text-brand-medium underline decoration-brand-dark/30 underline-offset-4 transition-colors"
             id="booking-airbnb-direct-link"
           >

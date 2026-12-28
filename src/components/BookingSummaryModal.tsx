@@ -1,9 +1,13 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { CalendarDays, ExternalLink, MessageCircle, X } from 'lucide-react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { CalendarDays, ExternalLink, Loader2, MessageCircle, X } from 'lucide-react';
 import { EFFECTIVE_FEATURES } from '../config/features';
-import type { ClientAvailabilityStatus } from '../services/availability';
+import {
+  SUMMARY_REVALIDATE_MAX_AGE_MS,
+  type ClientAvailabilityStatus,
+} from '../services/availability';
+import { trackAnalyticsEvent } from '../services/analytics';
 import type { ISODateString } from '../types/booking';
 import type { AvailabilityBlock } from '../types/pricing';
 import { buildAirbnbUrl } from '../utils/airbnb';
@@ -31,7 +35,11 @@ interface BookingSummaryModalProps {
   };
   extraBlockedPeriods?: AvailabilityBlock[];
   availabilityStatus?: ClientAvailabilityStatus;
-  onRevalidateAvailability?: (force?: boolean) => Promise<unknown>;
+  isRevalidatingAvailability?: boolean;
+  onRevalidateAvailability?: (
+    force?: boolean,
+    maxAgeMs?: number,
+  ) => Promise<unknown>;
 }
 
 export const BookingSummaryModal: React.FC<BookingSummaryModalProps> = ({
@@ -44,17 +52,19 @@ export const BookingSummaryModal: React.FC<BookingSummaryModalProps> = ({
   campaignContext,
   extraBlockedPeriods = [],
   availabilityStatus,
+  isRevalidatingAvailability = false,
   onRevalidateAvailability,
 }) => {
   const shouldReduceMotion = useReducedMotion();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const wasOpenRef = useRef(false);
+  const hasTrackedSummaryRef = useRef(false);
 
-  // Revalida disponibilidade em segundo plano ao abrir o resumo, sem bloquear o clique no WhatsApp
+  // Revalida disponibilidade em segundo plano ao abrir o resumo quando a última checagem exceder 1 min
   useEffect(() => {
     if (isOpen && onRevalidateAvailability) {
-      void onRevalidateAvailability(false);
+      void onRevalidateAvailability(false, SUMMARY_REVALIDATE_MAX_AGE_MS);
     }
   }, [isOpen, onRevalidateAvailability]);
 
@@ -74,6 +84,17 @@ export const BookingSummaryModal: React.FC<BookingSummaryModalProps> = ({
       quote.restrictions.some((r) => r.code === 'BLOCKED_PERIOD'),
   );
 
+  const isCheckingAvailability =
+    (isRevalidatingAvailability || availabilityStatus === 'loading') &&
+    !isRecentlyUnavailable;
+
+  const isFallbackAvailability =
+    (availabilityStatus === 'stale' ||
+      availabilityStatus === 'error' ||
+      availabilityStatus === 'unconfigured') &&
+    !isRecentlyUnavailable &&
+    !isCheckingAvailability;
+
   const breakdownLines = useMemo(
     () => (quote && quote.valid ? buildQuoteBreakdownLines(quote) : []),
     [quote],
@@ -88,6 +109,40 @@ export const BookingSummaryModal: React.FC<BookingSummaryModalProps> = ({
         quote.requiresManualConsultation ||
         isRecentlyUnavailable),
   );
+
+  const summaryPageType = campaignContext ? 'promotion' : 'home';
+  const summaryBookingType = campaignContext ? 'promotion' : 'standard';
+
+  // Registra booking_summary_view uma única vez por abertura válida do resumo
+  useEffect(() => {
+    if (!isOpen) {
+      hasTrackedSummaryRef.current = false;
+      return;
+    }
+    if (
+      !hasTrackedSummaryRef.current &&
+      canDisplaySummary &&
+      !isRecentlyUnavailable &&
+      quote &&
+      quote.nights > 0
+    ) {
+      hasTrackedSummaryRef.current = true;
+      trackAnalyticsEvent('booking_summary_view', {
+        section: 'booking_summary',
+        placement: 'modal',
+        page_type: summaryPageType,
+        booking_type: summaryBookingType,
+        nights_count: quote.nights,
+      });
+    }
+  }, [
+    isOpen,
+    canDisplaySummary,
+    isRecentlyUnavailable,
+    quote,
+    summaryPageType,
+    summaryBookingType,
+  ]);
 
   const whatsappUrl =
     checkIn && checkOut && quote
@@ -176,7 +231,7 @@ export const BookingSummaryModal: React.FC<BookingSummaryModalProps> = ({
   return createPortal(
     <AnimatePresence>
       {isOpen && canDisplaySummary && checkIn && checkOut && quote && (
-        <motion.div
+        <m.div
           key="booking-summary-backdrop"
           initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
           animate={{
@@ -191,7 +246,7 @@ export const BookingSummaryModal: React.FC<BookingSummaryModalProps> = ({
           onClick={onClose}
           id="booking-summary-backdrop"
         >
-          <motion.div
+          <m.div
             ref={dialogRef}
             key="booking-summary-dialog"
             initial={
@@ -397,7 +452,7 @@ export const BookingSummaryModal: React.FC<BookingSummaryModalProps> = ({
                     </div>
                   </div>
 
-                  <p className="text-xs text-brand-dark/70 leading-relaxed">
+                  <p className="text-xs text-brand-dark/75 leading-relaxed">
                     Pagamento via Pix, dinheiro ou cartão. Parcelamento em até
                     12x com acréscimos.
                   </p>
@@ -422,28 +477,69 @@ export const BookingSummaryModal: React.FC<BookingSummaryModalProps> = ({
                   </button>
                 ) : (
                   <>
-                    {EFFECTIVE_FEATURES.whatsappChannelEnabled && (
-                      <a
-                        href={whatsappUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full min-h-[48px] px-5 py-3 rounded-full bg-brand-dark hover:bg-brand-medium text-brand-cream text-sm font-medium transition-colors duration-200 flex items-center justify-center gap-2.5"
-                        id="booking-summary-whatsapp-btn"
-                      >
-                        <MessageCircle
-                          size={17}
-                          strokeWidth={1.8}
-                          aria-hidden="true"
-                        />
-                        <span>Consultar pelo WhatsApp</span>
-                      </a>
-                    )}
+                    {EFFECTIVE_FEATURES.whatsappChannelEnabled &&
+                      (isCheckingAvailability ? (
+                        <button
+                          type="button"
+                          disabled
+                          aria-disabled="true"
+                          className="w-full min-h-[48px] px-5 py-3 rounded-full bg-brand-dark/80 text-brand-cream text-sm font-medium flex items-center justify-center gap-2.5 cursor-wait"
+                          id="booking-summary-whatsapp-btn"
+                        >
+                          <Loader2
+                            size={17}
+                            strokeWidth={1.8}
+                            aria-hidden="true"
+                            className="animate-spin shrink-0"
+                          />
+                          <span>Verificando disponibilidade...</span>
+                        </button>
+                      ) : (
+                        <a
+                          href={whatsappUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => {
+                            if (quote && quote.nights > 0) {
+                              trackAnalyticsEvent('booking_whatsapp_click', {
+                                section: 'booking_summary',
+                                placement: 'modal_actions',
+                                channel: 'whatsapp',
+                                page_type: summaryPageType,
+                                booking_type: summaryBookingType,
+                                nights_count: quote.nights,
+                              });
+                            }
+                          }}
+                          className="w-full min-h-[48px] px-5 py-3 rounded-full bg-brand-dark hover:bg-brand-medium text-brand-cream text-sm font-medium transition-colors duration-200 flex items-center justify-center gap-2.5"
+                          id="booking-summary-whatsapp-btn"
+                        >
+                          <MessageCircle
+                            size={17}
+                            strokeWidth={1.8}
+                            aria-hidden="true"
+                          />
+                          <span>Consultar pelo WhatsApp</span>
+                        </a>
+                      ))}
 
                     {canShowAirbnb && (
                       <a
                         href={airbnbUrl}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() =>
+                          trackAnalyticsEvent('airbnb_channel_click', {
+                            section: 'booking_summary',
+                            placement: 'modal_actions',
+                            channel: 'airbnb',
+                            page_type: summaryPageType,
+                            booking_type: summaryBookingType,
+                            ...(quote && quote.nights > 0
+                              ? { nights_count: quote.nights }
+                              : {}),
+                          })
+                        }
                         className="w-full min-h-[46px] px-5 py-2.5 rounded-full bg-transparent border border-brand-dark/25 hover:border-brand-dark hover:bg-brand-light/60 text-brand-dark text-sm font-medium transition-colors duration-200 flex items-center justify-center gap-2"
                         id="booking-summary-airbnb-btn"
                       >
@@ -459,20 +555,23 @@ export const BookingSummaryModal: React.FC<BookingSummaryModalProps> = ({
                 )}
               </div>
 
-              {availabilityStatus === 'error' && !isRecentlyUnavailable && (
-                <p className="text-xs text-brand-dark/75 text-center leading-relaxed">
-                  Consulte a disponibilidade dessas datas diretamente com o
+              {isFallbackAvailability && (
+                <p
+                  className="text-xs text-brand-dark/75 text-center leading-relaxed"
+                  id="booking-summary-availability-fallback"
+                >
+                  Precisamos confirmar a disponibilidade dessas datas com o
                   anfitrião.
                 </p>
               )}
 
-              <p className="text-[11px] sm:text-xs text-brand-dark/65 text-center leading-relaxed">
+              <p className="text-[11px] sm:text-xs text-brand-dark/75 text-center leading-relaxed">
                 Valores referentes à reserva direta, sujeitos à confirmação de
                 disponibilidade. As tarifas do Airbnb podem variar.
               </p>
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>,
     document.body,

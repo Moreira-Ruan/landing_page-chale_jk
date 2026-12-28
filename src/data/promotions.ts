@@ -87,7 +87,7 @@ export const PROMOTIONS: PromotionCampaign[] = [
         eyebrow: 'DESACELERE NO DECK',
         description:
           'Deck de madeira com rede suspensa e vista para a vegetação nativa.',
-        imageSlug: 'deck-madeira',
+        imageSlug: 'fachada',
       },
       {
         id: 'noites-ar-livre',
@@ -108,7 +108,7 @@ export const PROMOTIONS: PromotionCampaign[] = [
       bannerDescription:
         'Comece 2027 em meio à natureza, com hidromassagem aquecida, deck e fogueira no Chalé JK.',
       bannerCtaLabel: 'Conhecer o pacote',
-      bannerImageSlug: 'deck-madeira',
+      bannerImageSlug: 'fachada-horizontal',
       heroEyebrow: 'RÉVEILLON 2027 · PIRENÓPOLIS, GO',
       heroTitlePrefix: 'Uma virada de ano ',
       heroTitleItalic: 'só de vocês.',
@@ -116,7 +116,7 @@ export const PROMOTIONS: PromotionCampaign[] = [
         'Celebrem a chegada de 2027 em um refúgio exclusivo para dois, cercado pela natureza, com hidromassagem aquecida e noites junto à fogueira.',
       heroPrimaryCtaLabel: 'Conhecer o pacote',
       heroSecondaryCtaLabel: 'Consultar pelo WhatsApp',
-      heroImageSlug: 'deck-madeira',
+      heroImageSlug: 'sala-horizontal',
       packageSectionTitle: 'Seu Réveillon no Chalé JK',
       momentsSectionTitle: 'Momentos para compartilhar',
     },

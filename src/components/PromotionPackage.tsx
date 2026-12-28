@@ -1,11 +1,12 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, Check, ExternalLink, MessageCircle } from 'lucide-react';
 import { useAvailability } from '../hooks/useAvailability';
+import { trackAnalyticsEvent } from '../services/analytics';
 import type { ISODateString } from '../types/booking';
 import type { PromotionCampaign, PromotionStatus } from '../types/promotion';
 import { buildAirbnbUrl } from '../utils/airbnb';
 import { formatCurrencyBRL } from '../utils/currency';
-import { formatDateFullPtBr, formatDatePtBr } from '../utils/dates';
+import { calculateNights, formatDateFullPtBr, formatDatePtBr } from '../utils/dates';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 import { ProgressiveReveal } from './ProgressiveReveal';
 
@@ -33,6 +34,7 @@ export const PromotionPackage: React.FC<PromotionPackageProps> = ({
   const {
     externalBlockedPeriods,
     status: availabilityStatus,
+    isRevalidating,
     refresh: refreshAvailability,
   } = useAvailability();
   const [selectedCheckIn, setSelectedCheckIn] = useState<ISODateString | null>(
@@ -45,6 +47,7 @@ export const PromotionPackage: React.FC<PromotionPackageProps> = ({
 
   const cardRef = useRef<HTMLDivElement | null>(null);
   const chooseDatesBtnRef = useRef<HTMLButtonElement | null>(null);
+  const hasTrackedBookingStartRef = useRef(false);
 
   const isFlexible = Boolean(campaign.flexibleDates);
   const hasFixedDates = Boolean(campaign.checkInDate && campaign.checkOutDate);
@@ -113,13 +116,40 @@ export const PromotionPackage: React.FC<PromotionPackageProps> = ({
     };
   }, [campaign]);
 
+  const notifyBookingStart = (placement: string) => {
+    if (hasTrackedBookingStartRef.current) return;
+    const tracked = trackAnalyticsEvent('booking_start', {
+      section: 'promotion_package',
+      placement,
+      page_type: 'promotion',
+      booking_type: 'promotion',
+    });
+    if (tracked) {
+      hasTrackedBookingStartRef.current = true;
+    }
+  };
+
   const handleApplyCampaignDates = (
     nextCheckIn: ISODateString | null,
     nextCheckOut: ISODateString | null,
   ) => {
     setSelectedCheckIn(nextCheckIn);
     setSelectedCheckOut(nextCheckOut);
+    if (!nextCheckIn && !nextCheckOut) {
+      hasTrackedBookingStartRef.current = false;
+      return;
+    }
     if (nextCheckIn && nextCheckOut) {
+      const nights = calculateNights(nextCheckIn, nextCheckOut);
+      if (nights && nights > 0) {
+        trackAnalyticsEvent('booking_dates_selected', {
+          section: 'promotion_package',
+          placement: 'apply_dates',
+          page_type: 'promotion',
+          booking_type: 'promotion',
+          nights_count: nights,
+        });
+      }
       setIsSummaryOpen(true);
     }
   };
@@ -267,7 +297,7 @@ export const PromotionPackage: React.FC<PromotionPackageProps> = ({
               )}
 
               {isFlexible && (
-                <p className="text-xs text-brand-dark/70 pt-1">
+                <p className="text-xs text-brand-dark/75 pt-1">
                   É possível prolongar sua estadia com noites adicionais.
                 </p>
               )}
@@ -302,7 +332,10 @@ export const PromotionPackage: React.FC<PromotionPackageProps> = ({
                       type="button"
                       onClick={() => {
                         setIsCalendarOpen((prev) => {
-                          if (!prev) void refreshAvailability(false);
+                          if (!prev) {
+                            notifyBookingStart('choose_dates_cta');
+                            void refreshAvailability(false);
+                          }
                           return !prev;
                         });
                       }}
@@ -323,6 +356,14 @@ export const PromotionPackage: React.FC<PromotionPackageProps> = ({
                     href={whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() =>
+                      trackAnalyticsEvent('whatsapp_inquiry_click', {
+                        section: 'promotion_package',
+                        placement: 'package_card',
+                        channel: 'whatsapp',
+                        page_type: 'promotion',
+                      })
+                    }
                     className={`inline-flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
                       isFlexible
                         ? 'border border-brand-dark/25 hover:border-brand-dark hover:bg-brand-light/60 text-brand-dark'
@@ -343,6 +384,15 @@ export const PromotionPackage: React.FC<PromotionPackageProps> = ({
                       href={airbnbUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() =>
+                        trackAnalyticsEvent('airbnb_channel_click', {
+                          section: 'promotion_package',
+                          placement: 'package_card',
+                          channel: 'airbnb',
+                          page_type: 'promotion',
+                          booking_type: 'promotion',
+                        })
+                      }
                       className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-full border border-brand-dark/25 hover:border-brand-dark hover:bg-brand-light/60 text-brand-dark text-sm font-medium transition-colors"
                       id="promotion-airbnb-cta"
                     >
@@ -367,7 +417,12 @@ export const PromotionPackage: React.FC<PromotionPackageProps> = ({
                 checkIn={selectedCheckIn}
                 checkOut={selectedCheckOut}
                 onApply={handleApplyCampaignDates}
-                onClose={() => setIsCalendarOpen(false)}
+                onClose={() => {
+              setIsCalendarOpen(false);
+              if (!selectedCheckIn && !selectedCheckOut) {
+                hasTrackedBookingStartRef.current = false;
+              }
+            }}
                 anchorRef={cardRef}
                 returnFocusRef={chooseDatesBtnRef}
                 campaignMode={campaignMode}
@@ -473,7 +528,10 @@ export const PromotionPackage: React.FC<PromotionPackageProps> = ({
             isOpen={isSummaryOpen}
             checkIn={selectedCheckIn}
             checkOut={selectedCheckOut}
-            onClose={() => setIsSummaryOpen(false)}
+            onClose={() => {
+              setIsSummaryOpen(false);
+              hasTrackedBookingStartRef.current = false;
+            }}
             onEditDates={handleEditDates}
             returnFocusRef={chooseDatesBtnRef}
             campaignContext={{
@@ -483,6 +541,7 @@ export const PromotionPackage: React.FC<PromotionPackageProps> = ({
             }}
             extraBlockedPeriods={externalBlockedPeriods}
             availabilityStatus={availabilityStatus}
+            isRevalidatingAvailability={isRevalidating}
             onRevalidateAvailability={refreshAvailability}
           />
         </Suspense>

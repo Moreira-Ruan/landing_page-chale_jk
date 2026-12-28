@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { trackAnalyticsEvent } from '../services/analytics';
 import type { FaqItem } from '../types/accommodation';
 
 interface PromotionFaqProps {
@@ -33,7 +34,18 @@ export const PromotionFaq: React.FC<PromotionFaqProps> = ({ faqs }) => {
               >
                 <button
                   type="button"
-                  onClick={() => setOpenId(isOpen ? null : faq.id)}
+                  onClick={() => {
+                    const next = isOpen ? null : faq.id;
+                    setOpenId(next);
+                    if (next === faq.id) {
+                      trackAnalyticsEvent('faq_open', {
+                        section: 'promotion_faq',
+                        placement: 'accordion',
+                        faq_id: faq.id,
+                        page_type: 'promotion',
+                      });
+                    }
+                  }}
                   aria-expanded={isOpen}
                   className="w-full text-left px-6 py-4 flex items-center justify-between gap-4 hover:bg-brand-light transition-colors"
                 >
@@ -54,7 +66,7 @@ export const PromotionFaq: React.FC<PromotionFaqProps> = ({ faqs }) => {
 
                 <AnimatePresence initial={false}>
                   {isOpen && (
-                    <motion.div
+                    <m.div
                       initial={
                         shouldReduceMotion ? false : { height: 0, opacity: 0 }
                       }
@@ -65,7 +77,7 @@ export const PromotionFaq: React.FC<PromotionFaqProps> = ({ faqs }) => {
                       <div className="px-6 pb-5 pt-3 text-sm text-brand-dark/80 border-t border-brand-dark/10 bg-brand-cream/70 leading-relaxed">
                         {faq.answer}
                       </div>
-                    </motion.div>
+                    </m.div>
                   )}
                 </AnimatePresence>
               </div>

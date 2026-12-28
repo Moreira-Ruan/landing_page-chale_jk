@@ -1,11 +1,13 @@
 import React, { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ChevronLeft, ChevronRight, LayoutGrid, X } from 'lucide-react';
 import {
   getMosaicGalleryItems,
   getOrderedGalleryItems,
 } from '../data/gallery';
+import { MOTION_TIMING } from '../config/motion';
+import { trackAnalyticsEvent } from '../services/analytics';
 import type { GalleryItem } from '../types/gallery';
 import { ProgressiveReveal } from './ProgressiveReveal';
 import { ResponsiveImage } from './ResponsiveImage';
@@ -41,6 +43,9 @@ export const AccommodationSection: React.FC = () => {
   const totalItems = orderedItems.length;
 
   const [mobileSlideIndex, setMobileSlideIndex] = useState(0);
+  const [loadedMobileSlides, setLoadedMobileSlides] = useState<Set<number>>(
+    () => new Set([0, 1]),
+  );
   const [isAllPhotosOpen, setIsAllPhotosOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [openedFrom, setOpenedFrom] = useState<'main' | 'all'>('main');
@@ -64,7 +69,22 @@ export const AccommodationSection: React.FC = () => {
     if (!emblaApi) return;
 
     const onSelect = () => {
-      setMobileSlideIndex(emblaApi.selectedScrollSnap());
+      const idx = emblaApi.selectedScrollSnap();
+      setMobileSlideIndex(idx);
+      if (totalItems > 0) {
+        const prevIdx = (idx - 1 + totalItems) % totalItems;
+        const nextIdx = (idx + 1) % totalItems;
+        setLoadedMobileSlides((prev) => {
+          if (prev.has(idx) && prev.has(prevIdx) && prev.has(nextIdx)) {
+            return prev;
+          }
+          const next = new Set(prev);
+          next.add(idx);
+          next.add(prevIdx);
+          next.add(nextIdx);
+          return next;
+        });
+      }
     };
     const onPointerDown = () => {
       isDraggingRef.current = true;
@@ -108,6 +128,11 @@ export const AccommodationSection: React.FC = () => {
         triggerEl ?? (document.activeElement as HTMLElement | null);
       setOpenedFrom(origin);
       setSelectedIndex(idx);
+      trackAnalyticsEvent('gallery_open', {
+        section: 'accommodation',
+        placement: origin === 'all' ? 'all_photos_grid' : 'lightbox',
+        page_type: 'home',
+      });
     },
     [orderedItems],
   );
@@ -123,6 +148,11 @@ export const AccommodationSection: React.FC = () => {
     allPhotosReturnFocusRef.current =
       triggerEl ?? (document.activeElement as HTMLElement | null);
     setIsAllPhotosOpen(true);
+    trackAnalyticsEvent('gallery_open', {
+      section: 'accommodation',
+      placement: 'all_photos_modal',
+      page_type: 'home',
+    });
   }, []);
 
   const closeAllPhotos = useCallback(() => {
@@ -173,6 +203,7 @@ export const AccommodationSection: React.FC = () => {
     <section
       className="pt-14 pb-14 sm:pt-16 sm:pb-16 lg:pt-20 lg:pb-20 px-4 sm:px-6 lg:px-8 bg-brand-cream text-brand-ink scroll-mt-24 md:scroll-mt-28"
       id="o-chale"
+      aria-labelledby="accommodation-heading"
     >
       <div className="max-w-[1240px] mx-auto">
         {/* Cabeçalho editorial da seção */}
@@ -189,8 +220,10 @@ export const AccommodationSection: React.FC = () => {
           </h2>
 
           <p className="text-brand-dark/80 font-sans font-normal mt-4 text-sm sm:text-base leading-relaxed [text-wrap:pretty]">
-            Entre a madeira, a pedra e os grandes painéis de vidro, o Chalé JK
-            combina conforto e natureza em um espaço pensado para dois.
+            Um chalé privativo em Pirenópolis, pensado para casais que buscam
+            tranquilidade e conexão com a natureza. A arquitetura em madeira, as
+            amplas janelas de vidro e o deck com vista panorâmica tornam cada
+            momento a dois ainda mais especial.
           </p>
         </ProgressiveReveal>
 
@@ -203,67 +236,87 @@ export const AccommodationSection: React.FC = () => {
               id="accommodation-mosaic"
             >
               {principalMosaicItem && (
-                <button
-                  type="button"
-                  onClick={(e) =>
-                    openPhotoModal(principalMosaicItem, 'main', e.currentTarget)
-                  }
-                  aria-label={`Ampliar foto: ${principalMosaicItem.title}`}
-                  className="relative min-w-0 min-h-0 w-full h-full rounded-2xl overflow-hidden bg-[var(--color-brand-frame)] group cursor-pointer text-left"
-                  id={`mosaic-photo-${principalMosaicItem.slug}`}
+                <ProgressiveReveal
+                  durationMs={MOTION_TIMING.mosaicMs}
+                  distancePx={14}
+                  initialScale={1.025}
+                  className="min-w-0 min-h-0 w-full h-full"
                 >
-                  <ResponsiveImage
-                    src={principalMosaicItem.sources.medium}
-                    srcSet={`${principalMosaicItem.sources.small} 600w, ${principalMosaicItem.sources.medium} 1080w`}
-                    sizes="(max-width: 1280px) 38vw, 490px"
-                    alt={principalMosaicItem.alt}
-                    width={principalMosaicItem.width}
-                    height={principalMosaicItem.height}
-                    loading="lazy"
-                    decoding="async"
-                    objectFit="cover"
-                    objectPosition={principalMosaicItem.objectPosition}
-                    className="absolute inset-0 w-full h-full transition-[transform,filter] duration-500 ease-out [@media(hover:hover)]:group-hover:scale-[1.03] [@media(hover:hover)]:group-hover:brightness-[1.02]"
-                  />
-                </button>
+                  <button
+                    type="button"
+                    onClick={(e) =>
+                      openPhotoModal(principalMosaicItem, 'main', e.currentTarget)
+                    }
+                    aria-label={`Ampliar foto: ${principalMosaicItem.title}`}
+                    className="relative w-full h-full rounded-2xl overflow-hidden bg-[var(--color-brand-frame)] group cursor-pointer text-left block"
+                    id={`mosaic-photo-${principalMosaicItem.slug}`}
+                  >
+                    <ResponsiveImage
+                      src={principalMosaicItem.sources.medium}
+                      srcSet={`${principalMosaicItem.sources.small} 600w, ${principalMosaicItem.sources.medium} 1080w`}
+                      sizes="(max-width: 1280px) 38vw, 490px"
+                      alt={principalMosaicItem.alt}
+                      width={principalMosaicItem.width}
+                      height={principalMosaicItem.height}
+                      loading="lazy"
+                      decoding="async"
+                      objectFit="cover"
+                      objectPosition={principalMosaicItem.objectPosition}
+                      className="absolute inset-0 w-full h-full transition-[transform,filter] duration-500 ease-out [@media(hover:hover)]:group-hover:scale-[1.03] [@media(hover:hover)]:group-hover:brightness-[1.02]"
+                    />
+                  </button>
+                </ProgressiveReveal>
               )}
 
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-3 min-w-0 min-h-0 h-full">
                 {secondaryMosaicItems.map((item, idx) => {
                   const isLastMosaicItem = idx === secondaryMosaicItems.length - 1;
+                  const mosaicDelay = (idx + 1) * MOTION_TIMING.mosaicStaggerMs;
 
                   if (!isLastMosaicItem) {
                     return (
-                      <button
+                      <ProgressiveReveal
                         key={item.id}
-                        type="button"
-                        onClick={(e) =>
-                          openPhotoModal(item, 'main', e.currentTarget)
-                        }
-                        aria-label={`Ampliar foto: ${item.title}`}
-                        className="relative min-w-0 min-h-0 w-full h-full rounded-2xl overflow-hidden bg-[var(--color-brand-frame)] group cursor-pointer text-left"
-                        id={`mosaic-photo-${item.slug}`}
+                        delayMs={mosaicDelay}
+                        durationMs={MOTION_TIMING.mosaicMs}
+                        distancePx={14}
+                        initialScale={1.025}
+                        className="min-w-0 min-h-0 w-full h-full"
                       >
-                        <ResponsiveImage
-                          src={item.sources.medium}
-                          srcSet={`${item.sources.small} 600w, ${item.sources.medium} 1080w`}
-                          sizes="(max-width: 1280px) 28vw, 360px"
-                          alt={item.alt}
-                          width={item.width}
-                          height={item.height}
-                          loading="lazy"
-                          decoding="async"
-                          objectFit="cover"
-                          objectPosition={item.objectPosition}
-                          className="absolute inset-0 w-full h-full transition-[transform,filter] duration-500 ease-out [@media(hover:hover)]:group-hover:scale-[1.03] [@media(hover:hover)]:group-hover:brightness-[1.02]"
-                        />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={(e) =>
+                            openPhotoModal(item, 'main', e.currentTarget)
+                          }
+                          aria-label={`Ampliar foto: ${item.title}`}
+                          className="relative w-full h-full rounded-2xl overflow-hidden bg-[var(--color-brand-frame)] group cursor-pointer text-left block"
+                          id={`mosaic-photo-${item.slug}`}
+                        >
+                          <ResponsiveImage
+                            src={item.sources.medium}
+                            srcSet={`${item.sources.small} 600w, ${item.sources.medium} 1080w`}
+                            sizes="(max-width: 1280px) 28vw, 360px"
+                            alt={item.alt}
+                            width={item.width}
+                            height={item.height}
+                            loading="lazy"
+                            decoding="async"
+                            objectFit="cover"
+                            objectPosition={item.objectPosition}
+                            className="absolute inset-0 w-full h-full transition-[transform,filter] duration-500 ease-out [@media(hover:hover)]:group-hover:scale-[1.03] [@media(hover:hover)]:group-hover:brightness-[1.02]"
+                          />
+                        </button>
+                      </ProgressiveReveal>
                     );
                   }
 
                   return (
-                    <div
+                    <ProgressiveReveal
                       key={item.id}
+                      delayMs={mosaicDelay}
+                      durationMs={MOTION_TIMING.mosaicMs}
+                      distancePx={14}
+                      initialScale={1.025}
                       className="relative min-w-0 min-h-0 w-full h-full rounded-2xl overflow-hidden bg-[var(--color-brand-frame)] group"
                     >
                       <button
@@ -293,7 +346,7 @@ export const AccommodationSection: React.FC = () => {
                       <button
                         type="button"
                         onClick={(e) => openAllPhotos(e.currentTarget)}
-                        className="absolute bottom-3.5 right-3.5 z-10 inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-brand-cream/95 hover:bg-white text-brand-dark text-xs font-semibold shadow-[0_4px_14px_rgba(0,0,0,0.22)] transition-colors duration-200 cursor-pointer"
+                        className="absolute bottom-3.5 right-3.5 z-10 inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-brand-cream/95 hover:bg-white text-brand-dark text-xs font-semibold shadow-[0_4px_14px_rgba(0,0,0,0.22)] active:scale-[0.98] transition-[background-color,transform] duration-200 cursor-pointer"
                         id="mosaic-view-all-btn"
                       >
                         <LayoutGrid
@@ -303,7 +356,7 @@ export const AccommodationSection: React.FC = () => {
                         />
                         <span>Ver todas as fotos</span>
                       </button>
-                    </div>
+                    </ProgressiveReveal>
                   );
                 })}
               </div>
@@ -320,41 +373,48 @@ export const AccommodationSection: React.FC = () => {
                   aria-label="Fotos da acomodação Chalé JK"
                 >
                   <div className="flex touch-pan-y">
-                    {orderedItems.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex-[0_0_100%] min-w-0"
-                      >
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            if (wasDraggedRef.current) {
-                              wasDraggedRef.current = false;
-                              return;
-                            }
-                            openPhotoModal(item, 'main', e.currentTarget);
-                          }}
-                          aria-label={`Ampliar foto: ${item.title}`}
-                          className="w-full block aspect-[3/4] overflow-hidden text-left"
-                          id={`mobile-slide-${item.slug}`}
+                    {orderedItems.map((item, idx) => {
+                      const shouldLoadSlide = loadedMobileSlides.has(idx);
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex-[0_0_100%] min-w-0"
                         >
-                          <ResponsiveImage
-                            src={item.sources.medium}
-                            srcSet={`${item.sources.small} 600w, ${item.sources.medium} 1080w`}
-                            sizes="(max-width: 639px) calc(100vw - 2rem), 512px"
-                            alt={item.alt}
-                            width={item.width}
-                            height={item.height}
-                            loading="lazy"
-                            decoding="async"
-                            objectFit="cover"
-                            objectPosition={item.objectPosition}
-                            draggable={false}
-                            className="w-full h-full"
-                          />
-                        </button>
-                      </div>
-                    ))}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              if (wasDraggedRef.current) {
+                                wasDraggedRef.current = false;
+                                return;
+                              }
+                              openPhotoModal(item, 'main', e.currentTarget);
+                            }}
+                            aria-label={`Ampliar foto: ${item.title}`}
+                            className="w-full block aspect-[3/4] overflow-hidden text-left bg-[var(--color-brand-frame)]"
+                            id={`mobile-slide-${item.slug}`}
+                          >
+                            {shouldLoadSlide ? (
+                              <ResponsiveImage
+                                src={item.sources.medium}
+                                srcSet={`${item.sources.small} 600w, ${item.sources.medium} 1080w`}
+                                sizes="(max-width: 639px) calc(100vw - 2rem), 512px"
+                                alt={item.alt}
+                                width={item.width}
+                                height={item.height}
+                                loading="lazy"
+                                decoding="async"
+                                objectFit="cover"
+                                objectPosition={item.objectPosition}
+                                draggable={false}
+                                className="w-full h-full"
+                              />
+                            ) : (
+                              <span className="sr-only">{item.alt}</span>
+                            )}
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -409,7 +469,7 @@ export const AccommodationSection: React.FC = () => {
       {/* GALERIA COMPLETA EM CAMADA DE TELA CHEIA */}
       <AnimatePresence>
         {isAllPhotosOpen && (
-          <motion.div
+          <m.div
             key="all-photos-overlay"
             initial={
               shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }
@@ -447,7 +507,7 @@ export const AccommodationSection: React.FC = () => {
                   >
                     Fotos do Chalé JK
                   </h3>
-                  <span className="text-xs sm:text-sm font-sans text-brand-dark/65 tabular-nums">
+                  <span className="text-xs sm:text-sm font-sans text-brand-dark/75 tabular-nums">
                     {totalItems} fotos
                   </span>
                 </div>
@@ -499,7 +559,7 @@ export const AccommodationSection: React.FC = () => {
                 ))}
               </div>
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
 

@@ -11,6 +11,7 @@ import {
 import { EFFECTIVE_FEATURES } from '../config/features';
 import { SITE_CONFIG } from '../config/site';
 import { ATTRACTIONS } from '../data/location';
+import { trackAnalyticsEvent } from '../services/analytics';
 import type { Attraction } from '../types/accommodation';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 import { ProgressiveReveal } from './ProgressiveReveal';
@@ -74,6 +75,14 @@ export const LocationSection: React.FC = () => {
                       href={publicRouteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() =>
+                        trackAnalyticsEvent('directions_click', {
+                          section: 'location',
+                          placement: 'nearby_attractions',
+                          navigation_provider: 'google_maps',
+                          page_type: 'home',
+                        })
+                      }
                       className="py-4 flex items-center justify-between gap-4 group transition-colors hover:bg-brand-light/45 px-2 -mx-2 rounded-xl"
                       aria-label={`Ver rota pública para ${attraction.name} (${attraction.distance}) no Google Maps`}
                     >
@@ -165,6 +174,14 @@ export const LocationSection: React.FC = () => {
                       href={SITE_CONFIG.location.googleMapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() =>
+                        trackAnalyticsEvent('directions_click', {
+                          section: 'location',
+                          placement: 'property_card',
+                          navigation_provider: 'google_maps',
+                          page_type: 'home',
+                        })
+                      }
                       className="min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-brand-cream hover:bg-brand-light text-brand-dark text-xs sm:text-sm font-semibold px-4 py-2.5 transition-colors"
                       id="location-google-maps-btn"
                     >
@@ -177,6 +194,14 @@ export const LocationSection: React.FC = () => {
                       href={SITE_CONFIG.location.wazeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() =>
+                        trackAnalyticsEvent('directions_click', {
+                          section: 'location',
+                          placement: 'property_card',
+                          navigation_provider: 'waze',
+                          page_type: 'home',
+                        })
+                      }
                       className="min-h-[44px] flex items-center justify-center gap-2 rounded-full bg-transparent border border-brand-cream/35 hover:border-brand-cream/70 hover:bg-white/10 text-brand-cream text-xs sm:text-sm font-medium px-4 py-2.5 transition-colors"
                       id="location-waze-btn"
                     >
@@ -196,6 +221,14 @@ export const LocationSection: React.FC = () => {
                   href={locationWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() =>
+                    trackAnalyticsEvent('whatsapp_inquiry_click', {
+                      section: 'location',
+                      placement: 'property_card',
+                      channel: 'whatsapp',
+                      page_type: 'home',
+                    })
+                  }
                   className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 rounded-full bg-brand-cream hover:bg-brand-light text-brand-dark text-sm font-semibold px-5 py-3 transition-colors"
                   id="location-whatsapp-cta"
                 >

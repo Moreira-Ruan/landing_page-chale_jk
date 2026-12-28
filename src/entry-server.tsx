@@ -8,9 +8,16 @@ import {
   PROMOTIONS,
   getAccessiblePromotionBySlug,
 } from './data/promotions';
-import { HERO_BACKGROUND_URL, HERO_MOBILE_SOURCES } from './data/gallery';
+import {
+  HERO_DESKTOP_SOURCES,
+  HERO_MOBILE_SOURCES,
+} from './data/gallery';
 import { resolveEffectivePromotionStatus } from './utils/promotions';
-import { serializeHomeStructuredData } from './utils/structuredData';
+import {
+  serializeHomeStructuredData,
+  serializePromotionStructuredData,
+} from './utils/structuredData';
+import { buildSitemapXml } from './utils/sitemap';
 
 export function render(urlPath: string): string {
   const ssrPrivacyNode =
@@ -42,11 +49,18 @@ export function renderHomeJsonLd(): string {
   return serializeHomeStructuredData();
 }
 
+export function renderPromotionJsonLd(urlPath: string): string | null {
+  const promoCampaign = getAccessiblePromotionBySlug(urlPath);
+  if (!promoCampaign) return null;
+  return serializePromotionStructuredData(promoCampaign);
+}
+
 export function renderHomeHeadPreloads(): string {
+  const desktopSrcSet = `${HERO_DESKTOP_SOURCES.medium} 1080w, ${HERO_DESKTOP_SOURCES.large} 1800w`;
   const mobileSrcSet = `${HERO_MOBILE_SOURCES.small} 600w, ${HERO_MOBILE_SOURCES.medium} 1080w, ${HERO_MOBILE_SOURCES.large} 1800w`;
 
   return [
-    `    <link rel="preload" as="image" href="${HERO_BACKGROUND_URL}" type="image/webp" media="(min-width: 768px)" fetchpriority="high" />`,
+    `    <link rel="preload" as="image" imagesrcset="${desktopSrcSet}" imagesizes="100vw" type="image/webp" media="(min-width: 768px)" fetchpriority="high" />`,
     `    <link rel="preload" as="image" imagesrcset="${mobileSrcSet}" imagesizes="100vw" type="image/webp" media="(max-width: 767px)" fetchpriority="high" />`,
   ].join('\n');
 }
@@ -58,4 +72,8 @@ export function getIndexablePromotionSlugs(): string[] {
   return PROMOTIONS.filter(
     (c) => resolveEffectivePromotionStatus(c) === 'active',
   ).map((c) => c.slug);
+}
+
+export function renderSitemapXml(activePromoSlugs: string[]): string {
+  return buildSitemapXml(activePromoSlugs);
 }

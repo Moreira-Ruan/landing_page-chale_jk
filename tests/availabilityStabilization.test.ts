@@ -4,14 +4,18 @@ import { parseICalendar } from '../server/calendarParser';
 import { getAllBlockedPeriods } from '../src/config/availability';
 import {
   AVAILABILITY_REFRESH_INTERVAL_MS,
+  SUMMARY_REVALIDATE_MAX_AGE_MS,
   isAvailabilityStale,
   refreshAvailability,
   resetClientAvailabilityStoreForTests,
 } from '../src/services/availability';
+import { getAirbnbAvailabilityPayload } from '../server/airbnbCalendar';
+import { PROMOTIONS } from '../src/data/promotions';
+import { resolveEffectivePromotionStatus } from '../src/utils/promotions';
 import { isMonthFullyUnavailable } from '../src/utils/bookingRules';
 import { calculatePricingQuote } from '../src/utils/pricing';
 
-test('1. Expiração por updatedAt (15 min) e proteção contra resposta antiga de cache CDN', async () => {
+test('1. Expiração por updatedAt (5 min) e proteção contra resposta antiga de cache CDN', async () => {
   resetClientAvailabilityStoreForTests();
   const t0 = Date.parse('2026-12-19T12:00:00.000Z');
   let fetchCount = 0;
@@ -23,7 +27,7 @@ test('1. Expiração por updatedAt (15 min) e proteção contra resposta antiga 
       return new Response(
         JSON.stringify({
           status: 'success',
-          updatedAt: '2026-12-19T11:55:00.000Z', // CDN já tinha 5 min
+          updatedAt: '2026-12-19T11:57:00.000Z', // CDN já tinha 3 min
           lastAttemptAt: '2026-12-19T12:00:00.000Z',
           blockedPeriods: [],
         }),
@@ -34,13 +38,13 @@ test('1. Expiração por updatedAt (15 min) e proteção contra resposta antiga 
   assert.equal(state1.status, 'success');
   assert.equal(fetchCount, 1);
 
-  // 5 minutos depois (updatedAt tem 10 min) -> ainda válido
-  const t5m = t0 + 5 * 60 * 1000;
-  assert.equal(isAvailabilityStale(state1, t5m), false);
+  // 1 minuto depois (updatedAt tem 4 min) -> ainda válido na janela de 5 min
+  const t1m = t0 + 60 * 1000;
+  assert.equal(isAvailabilityStale(state1, t1m), false);
 
-  // 10 minutos depois de t0 (updatedAt tem 15 min!) -> expira baseado em updatedAt
-  const t10m = t0 + 10 * 60 * 1000;
-  assert.equal(isAvailabilityStale(state1, t10m), true);
+  // 2 minutos depois de t0 (updatedAt tem 5 min!) -> expira baseado em updatedAt
+  const t2m = t0 + 2 * 60 * 1000;
+  assert.equal(isAvailabilityStale(state1, t2m), true);
 
   // Se o navegador acabou de buscar há < 15s (mesmo com updatedAt antigo de SWR), não entra em loop
   assert.equal(isAvailabilityStale(state1, t0 + 2_000), false);
@@ -209,8 +213,9 @@ test('5. Reserva duplicada entre origem manual e Airbnb (23/01/2027) e cancelame
   assert.equal(manualStillBlocked.restrictions[0]?.code, 'BLOCKED_PERIOD');
 });
 
-test('6. Constante de atualização periódica de 15 minutos e falha durante orçamento preservando dados', async () => {
-  assert.equal(AVAILABILITY_REFRESH_INTERVAL_MS, 15 * 60 * 1000);
+test('6. Constante de atualização periódica de 5 minutos e falha durante orçamento preservando dados', async () => {
+  assert.equal(AVAILABILITY_REFRESH_INTERVAL_MS, 5 * 60 * 1000);
+  assert.equal(SUMMARY_REVALIDATE_MAX_AGE_MS, 60 * 1000);
   resetClientAvailabilityStoreForTests();
 
   const t0 = Date.parse('2026-12-19T12:00:00.000Z');
@@ -227,10 +232,10 @@ test('6. Constante de atualização periódica de 15 minutos e falha durante or�
       ),
   });
 
-  // 16 minutos depois, uma falha preserva os bloqueios anteriores como 'stale'
-  const t16m = t0 + 16 * 60 * 1000;
+  // 6 minutos depois, uma falha preserva os bloqueios anteriores como 'stale'
+  const t6m = t0 + 6 * 60 * 1000;
   const staleState = await refreshAvailability({
-    nowMs: t16m,
+    nowMs: t6m,
     fetchImpl: async () => {
       throw new Error('Temporary outage');
     },
@@ -247,4 +252,148 @@ test('6. Constante de atualização periódica de 15 minutos e falha durante or�
   });
   assert.equal(quote.valid, false);
   assert.equal(quote.restrictions[0]?.code, 'BLOCKED_PERIOD');
+});
+
+test('7. Timeout no cliente, recuperação após falha e calendário não configurado', async () => {
+  resetClientAvailabilityStoreForTests();
+  const t0 = Date.parse('2026-12-27T12:00:00.000Z');
+
+  // Timeout via AbortController preserva fallback 'error' sem dados falsos
+  const timedOut = await refreshAvailability({
+    nowMs: t0,
+    timeoutMs: 15,
+    fetchImpl: async (_url, init) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          reject(new DOMException('Aborted', 'AbortError'));
+        });
+      }),
+  });
+  assert.equal(timedOut.status, 'error');
+  assert.equal(timedOut.externalBlockedPeriods.length, 0);
+
+  // Recuperação após backoff (30s+) limpa erro e atualiza bloqueios
+  const recovered = await refreshAvailability({
+    nowMs: t0 + 35_000,
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({
+          status: 'success',
+          updatedAt: '2026-12-27T12:00:35.000Z',
+          blockedPeriods: [{ startDate: '2027-03-05', endDate: '2027-03-07' }],
+        }),
+        { status: 200 },
+      ),
+  });
+  assert.equal(recovered.status, 'success');
+  assert.equal(recovered.externalBlockedPeriods.length, 1);
+
+  // Calendário não configurado no servidor retorna status unconfigured
+  const serverUnconfigured = await getAirbnbAvailabilityPayload(undefined);
+  assert.equal(serverUnconfigured.payload.status, 'unconfigured');
+});
+
+test('8. Resposta mais antiga fora de ordem não sobrescreve bloqueio mais recente e invalida orçamento/Réveillon', async () => {
+  resetClientAvailabilityStoreForTests();
+  const t0 = Date.parse('2026-12-27T12:00:00.000Z');
+
+  const newer = await refreshAvailability({
+    nowMs: t0,
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({
+          status: 'success',
+          updatedAt: '2026-12-27T12:00:00.000Z',
+          blockedPeriods: [{ startDate: '2026-12-31', endDate: '2027-01-01' }],
+        }),
+        { status: 200 },
+      ),
+  });
+  assert.equal(newer.externalBlockedPeriods.length, 1);
+
+  // Resposta atrasada de CDN com updatedAt anterior (11:58) NÃO apaga o bloqueio mais novo
+  const afterOlder = await refreshAvailability({
+    force: true,
+    nowMs: t0 + 20_000,
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({
+          status: 'success',
+          updatedAt: '2026-12-27T11:58:00.000Z',
+          blockedPeriods: [],
+        }),
+        { status: 200 },
+      ),
+  });
+  assert.equal(afterOlder.externalBlockedPeriods.length, 1);
+  assert.equal(afterOlder.updatedAt, '2026-12-27T12:00:00.000Z');
+
+  // Reserva selecionada anteriormente (29/12 -> 01/01) torna-se indisponível e campanha Réveillon vira sold_out
+  const quote = calculatePricingQuote({
+    checkIn: '2026-12-29',
+    checkOut: '2027-01-01',
+    referenceToday: '2026-12-27',
+    extraBlockedPeriods: afterOlder.externalBlockedPeriods,
+  });
+  assert.equal(quote.valid, false);
+  assert.equal(quote.restrictions[0]?.code, 'BLOCKED_PERIOD');
+
+  const reveillon = PROMOTIONS.find((p) => p.id === 'reveillon-2027')!;
+  const promoStatus = resolveEffectivePromotionStatus(
+    reveillon,
+    '2026-12-27',
+    afterOlder.externalBlockedPeriods,
+  );
+  assert.equal(promoStatus, 'sold_out');
+});
+
+test('9. Resposta unconfigured após sincronização bem-sucedida preserva bloqueios conhecidos como stale', async () => {
+  resetClientAvailabilityStoreForTests();
+  const t0 = Date.parse('2026-12-27T12:00:00.000Z');
+
+  // Primeiro: sem bloqueios prévios, 'unconfigured' é aceito normalmente
+  const initialUnconfigured = await refreshAvailability({
+    nowMs: t0,
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({ status: 'unconfigured', blockedPeriods: [] }),
+        { status: 200 },
+      ),
+  });
+  assert.equal(initialUnconfigured.status, 'unconfigured');
+  assert.equal(initialUnconfigured.externalBlockedPeriods.length, 0);
+
+  // Sincronização bem-sucedida traz um bloqueio
+  const synced = await refreshAvailability({
+    force: true,
+    nowMs: t0 + 20_000,
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({
+          status: 'success',
+          updatedAt: '2026-12-27T12:00:20.000Z',
+          blockedPeriods: [{ startDate: '2027-04-10', endDate: '2027-04-12' }],
+        }),
+        { status: 200 },
+      ),
+  });
+  assert.equal(synced.status, 'success');
+  assert.equal(synced.externalBlockedPeriods.length, 1);
+
+  // Se uma resposta posterior vier como 'unconfigured', bloqueios conhecidos são preservados como 'stale'
+  const afterUnexpectedUnconfigured = await refreshAvailability({
+    force: true,
+    nowMs: t0 + 40_000,
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({ status: 'unconfigured', blockedPeriods: [] }),
+        { status: 200 },
+      ),
+  });
+  assert.equal(afterUnexpectedUnconfigured.status, 'stale');
+  assert.equal(afterUnexpectedUnconfigured.externalBlockedPeriods.length, 1);
+  assert.equal(
+    afterUnexpectedUnconfigured.externalBlockedPeriods[0]?.startDate,
+    '2027-04-10',
+  );
 });

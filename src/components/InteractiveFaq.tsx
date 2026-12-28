@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { CalendarDays, ChevronDown, MessageCircle } from 'lucide-react';
 import { EFFECTIVE_FEATURES } from '../config/features';
 import { getFaqs } from '../data/faq';
+import { trackAnalyticsEvent } from '../services/analytics';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 import { ProgressiveReveal } from './ProgressiveReveal';
 
@@ -23,7 +24,18 @@ export const InteractiveFaq: React.FC = () => {
   const extraFaqs = faqs.slice(INITIAL_VISIBLE_FAQS);
 
   const toggleFaq = (id: string) => {
-    setOpenFaqId((prev) => (prev === id ? null : id));
+    setOpenFaqId((prev) => {
+      const next = prev === id ? null : id;
+      if (next === id) {
+        trackAnalyticsEvent('faq_open', {
+          section: 'faq',
+          placement: 'accordion',
+          faq_id: id,
+          page_type: 'home',
+        });
+      }
+      return next;
+    });
   };
 
   const renderFaqItem = (faq: (typeof faqs)[number]) => {
@@ -56,7 +68,7 @@ export const InteractiveFaq: React.FC = () => {
 
         <AnimatePresence initial={false}>
           {isOpen && (
-            <motion.div
+            <m.div
               id={panelId}
               role="region"
               aria-labelledby={triggerId}
@@ -86,7 +98,7 @@ export const InteractiveFaq: React.FC = () => {
               <p className="pb-6 text-sm sm:text-[15px] text-brand-dark/80 font-sans font-normal leading-relaxed pr-8">
                 {faq.answer}
               </p>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </div>
@@ -197,6 +209,14 @@ export const InteractiveFaq: React.FC = () => {
                     href={whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() =>
+                      trackAnalyticsEvent('whatsapp_inquiry_click', {
+                        section: 'faq',
+                        placement: 'final_cta',
+                        channel: 'whatsapp',
+                        page_type: 'home',
+                      })
+                    }
                     className="w-full sm:w-auto min-h-[46px] px-6 py-3 rounded-full border border-brand-dark/25 hover:border-brand-dark hover:bg-brand-cream text-brand-dark text-sm font-medium transition-colors inline-flex items-center justify-center gap-2"
                     id="faq-whatsapp-cta"
                   >

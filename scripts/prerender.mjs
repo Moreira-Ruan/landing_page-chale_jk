@@ -36,8 +36,10 @@ async function main() {
     const {
       render,
       renderHomeJsonLd,
+      renderPromotionJsonLd,
       renderHomeHeadPreloads,
       getIndexablePromotionSlugs,
+      renderSitemapXml,
     } = await import(serverEntryUrl);
 
     const activePromoSlugs =
@@ -92,6 +94,25 @@ async function main() {
             );
           }
         }
+      } else if (
+        route.urlPath !== '/privacidade' &&
+        typeof renderPromotionJsonLd === 'function'
+      ) {
+        const jsonLdString = renderPromotionJsonLd(route.urlPath);
+        if (jsonLdString) {
+          const scriptBlock = `<script type="application/ld+json">\n${jsonLdString}\n    </script>`;
+          if (finalHtml.includes('<!--app-json-ld-->')) {
+            finalHtml = finalHtml.replace('<!--app-json-ld-->', scriptBlock);
+          } else {
+            const jsonLdBlockRegex =
+              /<script type="application\/ld\+json">[\s\S]*?<\/script>/;
+            if (jsonLdBlockRegex.test(finalHtml)) {
+              finalHtml = finalHtml.replace(jsonLdBlockRegex, scriptBlock);
+            }
+          }
+        } else {
+          finalHtml = finalHtml.replace('    <!--app-json-ld-->\n', '');
+        }
       }
 
       await fs.writeFile(htmlPath, finalHtml, 'utf-8');
@@ -101,31 +122,9 @@ async function main() {
       );
     }
 
-    // Atualiza dist/sitemap.xml de acordo com as campanhas ativas no build
+    // Atualiza dist/sitemap.xml a partir da configuração centralizada em src/config/site.ts
     const sitemapPath = path.join(DIST_DIR, 'sitemap.xml');
-    const sitemapXml = [
-      '<?xml version="1.0" encoding="UTF-8"?>',
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-      '  <url>',
-      '    <loc>https://www.chalejkpiri.com.br/</loc>',
-      '    <lastmod>2026-12-19</lastmod>',
-      '    <priority>1.0</priority>',
-      '  </url>',
-      ...activePromoSlugs.flatMap((slug) => [
-        '  <url>',
-        `    <loc>https://www.chalejkpiri.com.br/${slug}</loc>`,
-        '    <lastmod>2026-12-19</lastmod>',
-        '    <priority>0.8</priority>',
-        '  </url>',
-      ]),
-      '  <url>',
-      '    <loc>https://www.chalejkpiri.com.br/privacidade</loc>',
-      '    <lastmod>2026-12-19</lastmod>',
-      '    <priority>0.3</priority>',
-      '  </url>',
-      '</urlset>',
-      '',
-    ].join('\n');
+    const sitemapXml = renderSitemapXml(activePromoSlugs);
     await fs.writeFile(sitemapPath, sitemapXml, 'utf-8');
   } finally {
     await fs.rm(SSR_DIR, { recursive: true, force: true });

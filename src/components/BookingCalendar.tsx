@@ -7,10 +7,11 @@ import {
   type OnSelectHandler,
 } from 'react-day-picker';
 import { ptBR } from 'react-day-picker/locale';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { getAllBlockedPeriods, OPENING_DATE } from '../config/availability';
 import type { ClientAvailabilityStatus } from '../services/availability';
+import { getAnalyticsPageType, trackAnalyticsEvent } from '../services/analytics';
 import type { ISODateString } from '../types/booking';
 import type { AvailabilityBlock } from '../types/pricing';
 import { isMonthFullyUnavailable } from '../utils/bookingRules';
@@ -498,8 +499,12 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
     if (availabilityStatus === 'loading') {
       return 'Atualizando disponibilidade...';
     }
-    if (availabilityStatus === 'error') {
-      return 'Consulte a disponibilidade dessas datas diretamente com o anfitrião.';
+    if (
+      availabilityStatus === 'stale' ||
+      availabilityStatus === 'error' ||
+      availabilityStatus === 'unconfigured'
+    ) {
+      return 'Precisamos confirmar a disponibilidade dessas datas com o anfitrião.';
     }
     return campaignMode
       ? 'Escolha sua data de entrada para o Réveillon.'
@@ -559,7 +564,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
           month_grid: 'w-full border-collapse',
           weekdays: 'grid grid-cols-7 mb-1',
           weekday:
-            'text-[11px] font-medium uppercase tracking-wider text-brand-dark/55 text-center py-1.5',
+            'text-[11px] font-medium uppercase tracking-wider text-brand-dark/75 text-center py-1.5',
           weeks: 'space-y-1',
           week: 'grid grid-cols-7',
           day: 'jk-day-cell',
@@ -589,7 +594,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
     return (
       <AnimatePresence>
         {isOpen && (
-          <motion.div
+          <m.div
             ref={containerRef}
             key="booking-calendar-desktop"
             initial={
@@ -637,11 +642,21 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
                   {statusText}
                 </p>
                 {(isDisplayedMonthUnavailable ||
-                  availabilityStatus === 'error') && (
+                  availabilityStatus === 'stale' ||
+                  availabilityStatus === 'error' ||
+                  availabilityStatus === 'unconfigured') && (
                   <a
                     href={generalWhatsAppUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() =>
+                      trackAnalyticsEvent('whatsapp_inquiry_click', {
+                        section: 'booking_calendar',
+                        placement: 'desktop_status',
+                        channel: 'whatsapp',
+                        page_type: campaignMode ? 'promotion' : getAnalyticsPageType(),
+                      })
+                    }
                     className="text-xs font-medium text-brand-medium hover:text-brand-dark underline underline-offset-4"
                   >
                     Falar no WhatsApp
@@ -683,7 +698,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
                 </button>
               </div>
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     );
@@ -695,7 +710,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <motion.div
+        <m.div
           ref={containerRef}
           key="booking-calendar-mobile"
           initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 28 }}
@@ -784,11 +799,21 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
                 {statusText}
               </p>
               {(isDisplayedMonthUnavailable ||
-                availabilityStatus === 'error') && (
+                availabilityStatus === 'stale' ||
+                availabilityStatus === 'error' ||
+                availabilityStatus === 'unconfigured') && (
                 <a
                   href={generalWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() =>
+                    trackAnalyticsEvent('whatsapp_inquiry_click', {
+                      section: 'booking_calendar',
+                      placement: 'mobile_status',
+                      channel: 'whatsapp',
+                      page_type: campaignMode ? 'promotion' : getAnalyticsPageType(),
+                    })
+                  }
                   className="text-xs font-medium text-brand-medium hover:text-brand-dark underline underline-offset-4"
                 >
                   Falar no WhatsApp
@@ -829,7 +854,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
               </button>
             </div>
           </div>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>,
     document.body,

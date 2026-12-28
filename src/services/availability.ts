@@ -14,9 +14,12 @@ export interface AvailabilityStoreState {
   updatedAt: string | null;
   lastAttemptAt: string | null;
   externalBlockedPeriods: AvailabilityBlock[];
+  isRevalidating: boolean;
 }
 
-export const AVAILABILITY_REFRESH_INTERVAL_MS = 15 * 60 * 1000; // 15 minutos
+export const AVAILABILITY_REFRESH_INTERVAL_MS = 5 * 60 * 1000; // 5 minutos
+export const SUMMARY_REVALIDATE_MAX_AGE_MS = 60 * 1000; // 1 minuto ao abrir o resumo
+export const CLIENT_FETCH_TIMEOUT_MS = 10_000; // 10 segundos para requisições lentas
 const MIN_REFETCH_COOLDOWN_MS = 15 * 1000; // Evita loop imediato se CDN retornar resposta antiga em SWR
 const ERROR_BACKOFF_SCHEDULE_MS = [30_000, 60_000, 120_000, 300_000]; // 30s, 1m, 2m, 5m
 
@@ -25,11 +28,13 @@ let state: AvailabilityStoreState = {
   updatedAt: null,
   lastAttemptAt: null,
   externalBlockedPeriods: [],
+  isRevalidating: false,
 };
 
 let lastFetchTimestampMs = 0;
 let consecutiveErrors = 0;
 let nextRetryAllowedAtMs = 0;
+let latestRequestSeq = 0;
 let inFlightPromise: Promise<AvailabilityStoreState> | null = null;
 const listeners = new Set<() => void>();
 
@@ -54,6 +59,7 @@ export function getAvailabilitySnapshot(): AvailabilityStoreState {
 export function isAvailabilityStale(
   current: AvailabilityStoreState = state,
   nowMs: number = Date.now(),
+  maxAgeMs: number = AVAILABILITY_REFRESH_INTERVAL_MS,
 ): boolean {
   if (current.status === 'idle') return true;
   if (current.status === 'loading') return false;
@@ -63,7 +69,7 @@ export function isAvailabilityStale(
   }
 
   if (current.status === 'unconfigured') {
-    return nowMs - lastFetchTimestampMs >= AVAILABILITY_REFRESH_INTERVAL_MS;
+    return nowMs - lastFetchTimestampMs >= maxAgeMs;
   }
 
   // status === 'success'
@@ -73,9 +79,9 @@ export function isAvailabilityStale(
 
   const updatedMs = current.updatedAt ? Date.parse(current.updatedAt) : NaN;
   if (Number.isNaN(updatedMs)) {
-    return nowMs - lastFetchTimestampMs >= AVAILABILITY_REFRESH_INTERVAL_MS;
+    return nowMs - lastFetchTimestampMs >= maxAgeMs;
   }
-  return nowMs - updatedMs >= AVAILABILITY_REFRESH_INTERVAL_MS;
+  return nowMs - updatedMs >= maxAgeMs;
 }
 
 function handleVisibilityChange() {
@@ -158,10 +164,12 @@ export function resetClientAvailabilityStoreForTests(): void {
     updatedAt: null,
     lastAttemptAt: null,
     externalBlockedPeriods: [],
+    isRevalidating: false,
   };
   lastFetchTimestampMs = 0;
   consecutiveErrors = 0;
   nextRetryAllowedAtMs = 0;
+  latestRequestSeq += 1;
   inFlightPromise = null;
   emitChange();
 }
@@ -206,7 +214,13 @@ function recordErrorBackoff(nowMs: number) {
  * dados anteriores confiáveis.
  */
 export async function refreshAvailability(
-  options: { force?: boolean; fetchImpl?: typeof fetch; nowMs?: number } = {},
+  options: {
+    force?: boolean;
+    maxAgeMs?: number;
+    timeoutMs?: number;
+    fetchImpl?: typeof fetch;
+    nowMs?: number;
+  } = {},
 ): Promise<AvailabilityStoreState> {
   if (typeof window === 'undefined' && !options.fetchImpl) {
     return state;
@@ -217,22 +231,36 @@ export async function refreshAvailability(
   }
 
   const nowMs = options.nowMs ?? Date.now();
-  if (!options.force && !isAvailabilityStale(state, nowMs)) {
+  const maxAgeMs = options.maxAgeMs ?? AVAILABILITY_REFRESH_INTERVAL_MS;
+  if (!options.force && !isAvailabilityStale(state, nowMs, maxAgeMs)) {
     return state;
   }
 
   const fetchImpl = options.fetchImpl ?? fetch;
-  if (state.status === 'idle') {
-    state = { ...state, status: 'loading' };
-    emitChange();
-  }
+  const timeoutMs = options.timeoutMs ?? CLIENT_FETCH_TIMEOUT_MS;
+  const requestSeq = ++latestRequestSeq;
+
+  state = {
+    ...state,
+    status: state.status === 'idle' ? 'loading' : state.status,
+    isRevalidating: true,
+  };
+  emitChange();
 
   inFlightPromise = (async () => {
     const attemptMs = options.nowMs ?? Date.now();
+    const controller =
+      typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId =
+      controller && timeoutMs > 0
+        ? setTimeout(() => controller.abort(), timeoutMs)
+        : null;
+
     try {
       const response = await fetchImpl('/api/availability', {
         method: 'GET',
         headers: { Accept: 'application/json' },
+        ...(controller ? { signal: controller.signal } : {}),
       });
 
       if (!response.ok) {
@@ -246,35 +274,70 @@ export async function refreshAvailability(
         blockedPeriods?: unknown;
       };
 
+      // Ignora respostas antigas fora de ordem caso o store tenha sido reiniciado/atualizado
+      if (requestSeq !== latestRequestSeq) {
+        return state;
+      }
+
       const attemptIso = data.lastAttemptAt ?? new Date(attemptMs).toISOString();
       lastFetchTimestampMs = attemptMs;
+
+      const currentUpdatedMs = state.updatedAt ? Date.parse(state.updatedAt) : NaN;
+      const incomingUpdatedMs = data.updatedAt ? Date.parse(data.updatedAt) : NaN;
+      const isIncomingOlderThanCurrent =
+        !Number.isNaN(currentUpdatedMs) &&
+        !Number.isNaN(incomingUpdatedMs) &&
+        incomingUpdatedMs < currentUpdatedMs;
 
       if (data.status === 'success') {
         consecutiveErrors = 0;
         nextRetryAllowedAtMs = 0;
         state = {
           status: 'success',
-          updatedAt: data.updatedAt ?? attemptIso,
+          updatedAt: isIncomingOlderThanCurrent
+            ? state.updatedAt
+            : (data.updatedAt ?? attemptIso),
           lastAttemptAt: attemptIso,
-          externalBlockedPeriods: sanitizeClientPeriods(data.blockedPeriods),
+          externalBlockedPeriods: isIncomingOlderThanCurrent
+            ? state.externalBlockedPeriods
+            : sanitizeClientPeriods(data.blockedPeriods),
+          isRevalidating: false,
         };
       } else if (data.status === 'stale') {
         recordErrorBackoff(attemptMs);
         state = {
           status: 'stale',
-          updatedAt: data.updatedAt ?? state.updatedAt,
+          updatedAt: isIncomingOlderThanCurrent
+            ? state.updatedAt
+            : (data.updatedAt ?? state.updatedAt),
           lastAttemptAt: attemptIso,
-          externalBlockedPeriods: sanitizeClientPeriods(data.blockedPeriods),
+          externalBlockedPeriods: isIncomingOlderThanCurrent
+            ? state.externalBlockedPeriods
+            : sanitizeClientPeriods(data.blockedPeriods),
+          isRevalidating: false,
         };
       } else if (data.status === 'unconfigured') {
-        consecutiveErrors = 0;
-        nextRetryAllowedAtMs = 0;
-        state = {
-          status: 'unconfigured',
-          updatedAt: null,
-          lastAttemptAt: attemptIso,
-          externalBlockedPeriods: [],
-        };
+        if (state.externalBlockedPeriods.length > 0) {
+          // Estratégia conservadora: preserva bloqueios já conhecidos como 'stale'
+          recordErrorBackoff(attemptMs);
+          state = {
+            status: 'stale',
+            updatedAt: state.updatedAt,
+            lastAttemptAt: attemptIso,
+            externalBlockedPeriods: state.externalBlockedPeriods,
+            isRevalidating: false,
+          };
+        } else {
+          consecutiveErrors = 0;
+          nextRetryAllowedAtMs = 0;
+          state = {
+            status: 'unconfigured',
+            updatedAt: null,
+            lastAttemptAt: attemptIso,
+            externalBlockedPeriods: [],
+            isRevalidating: false,
+          };
+        }
       } else {
         recordErrorBackoff(attemptMs);
         state = {
@@ -283,9 +346,13 @@ export async function refreshAvailability(
           updatedAt: state.updatedAt,
           lastAttemptAt: attemptIso,
           externalBlockedPeriods: state.externalBlockedPeriods,
+          isRevalidating: false,
         };
       }
     } catch {
+      if (requestSeq !== latestRequestSeq) {
+        return state;
+      }
       lastFetchTimestampMs = attemptMs;
       recordErrorBackoff(attemptMs);
       state = {
@@ -293,10 +360,19 @@ export async function refreshAvailability(
         updatedAt: state.updatedAt,
         lastAttemptAt: new Date(attemptMs).toISOString(),
         externalBlockedPeriods: state.externalBlockedPeriods,
+        isRevalidating: false,
       };
     } finally {
-      inFlightPromise = null;
-      emitChange();
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+      }
+      if (requestSeq === latestRequestSeq) {
+        inFlightPromise = null;
+        if (state.isRevalidating) {
+          state = { ...state, isRevalidating: false };
+        }
+        emitChange();
+      }
     }
 
     return state;

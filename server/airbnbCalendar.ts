@@ -158,9 +158,9 @@ export async function getAirbnbAvailabilityPayload(
         lastAttemptAt: nowIso,
         blockedPeriods,
       },
-      // Cache compartilhado na Vercel Edge de 15 min (900s) com revalidação curta (60s) e max-age=0 no navegador
+      // Cache compartilhado na Vercel Edge de 5 min (300s) com revalidação curta (30s) e max-age=0 no navegador
       cacheControl:
-        'public, max-age=0, s-maxage=900, stale-while-revalidate=60',
+        'public, max-age=0, s-maxage=300, stale-while-revalidate=30',
     };
   } catch {
     if (lastSuccessfulSnapshot) {

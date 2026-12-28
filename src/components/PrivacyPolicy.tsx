@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
+import { trackAnalyticsEvent } from '../services/analytics';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 
 interface PrivacyPolicyProps {
@@ -63,10 +64,26 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onBackHome }) => {
 
           <section className="space-y-2">
             <h2 className="serif-title text-xl text-brand-dark font-medium">
-              3. Hospedagem, métricas e tipografia
+              3. Hospedagem, métricas, cookies e tipografia
             </h2>
             <p>
               Este site é hospedado na infraestrutura da Vercel e utiliza as ferramentas <strong>Vercel Web Analytics</strong> e <strong>Vercel Speed Insights</strong> para acompanhar estatísticas agregadas de acesso e métricas técnicas de desempenho (Core Web Vitals).
+            </p>
+            <p>
+              Quando autorizado pelo visitante, o site também utiliza o <strong>Google Analytics 4 (GA4)</strong> com finalidade estritamente estatística, para compreender visualizações de página e rolagens e aprimorar a experiência de navegação. O carregamento do Google Analytics 4 utiliza o <strong>Google Consent Mode v2</strong> em modo básico: antes do aceite explícito, nenhum script ou cookie opcional do GA4 é carregado, e as permissões publicitárias permanecem negadas mesmo após o aceite.
+            </p>
+            <p>
+              Sua escolha de aceitar ou recusar cookies opcionais fica registrada localmente no navegador (<code>localStorage</code>) por até 180 dias. Você pode revisar ou revogar seu consentimento a qualquer momento pelo link <strong>Preferências de cookies</strong> no rodapé do site, o que interrompe a coleta estatística e remove os cookies do Google Analytics acessíveis no domínio. Mais informações sobre o tratamento realizado pelo Google estão disponíveis na{' '}
+              <a
+                href="https://policies.google.com/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-brand-dark underline underline-offset-4 hover:text-brand-medium"
+                id="privacy-google-link"
+              >
+                Política de Privacidade do Google
+              </a>
+              .
             </p>
             <p>
               As tipografias Lora e Inter são servidas localmente em formato WOFF2 a partir do próprio domínio do site, sem requisições externas ao Google Fonts.
@@ -95,6 +112,14 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onBackHome }) => {
                 href={buildWhatsAppUrl({ type: 'general' })}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() =>
+                  trackAnalyticsEvent('whatsapp_inquiry_click', {
+                    section: 'privacy_policy',
+                    placement: 'controller_contact',
+                    channel: 'whatsapp',
+                    page_type: 'privacy',
+                  })
+                }
                 className="font-semibold text-brand-dark underline underline-offset-4 hover:text-brand-medium"
                 id="privacy-whatsapp-link"
               >

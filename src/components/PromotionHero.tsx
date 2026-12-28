@@ -6,6 +6,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { GALLERY_ITEMS } from '../data/gallery';
+import { trackAnalyticsEvent } from '../services/analytics';
 import type { PromotionCampaign, PromotionStatus } from '../types/promotion';
 import { formatCurrencyBRL } from '../utils/currency';
 import { formatDatePtBr } from '../utils/dates';
@@ -74,13 +75,13 @@ export const PromotionHero: React.FC<PromotionHeroProps> = ({
             decoding="async"
             fetchPriority="high"
             objectFit="cover"
-            className="w-full h-full object-cover object-[50%_46%] md:object-[54%_56%]"
+            className="w-full h-full object-cover object-[62%_50%] md:object-[54%_50%]"
           />
 
           {/* Degradê horizontal no desktop (verde profundo à esquerda, luminoso à direita) */}
-          <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#132012]/90 via-[#172416]/70 via-50% to-[#172416]/15" />
+          <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#132012]/88 via-[#172416]/62 via-48% to-[#172416]/10" />
           {/* No mobile, reforçar o contraste no centro, atrás do texto */}
-          <div className="md:hidden absolute inset-0 bg-[linear-gradient(180deg,rgba(19,32,18,0.58)_0%,rgba(19,32,18,0.80)_24%,rgba(15,26,14,0.84)_52%,rgba(19,32,18,0.80)_76%,rgba(19,32,18,0.68)_100%)]" />
+          <div className="md:hidden absolute inset-0 bg-[linear-gradient(180deg,rgba(19,32,18,0.52)_0%,rgba(19,32,18,0.74)_24%,rgba(15,26,14,0.78)_52%,rgba(19,32,18,0.74)_76%,rgba(19,32,18,0.62)_100%)]" />
           {/* Vinheta superior sutil para sustentar o link de retorno */}
           <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/30 to-transparent" />
         </div>
@@ -205,6 +206,14 @@ export const PromotionHero: React.FC<PromotionHeroProps> = ({
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() =>
+                    trackAnalyticsEvent('whatsapp_inquiry_click', {
+                      section: 'promotion_hero',
+                      placement: 'secondary_cta',
+                      channel: 'whatsapp',
+                      page_type: 'promotion',
+                    })
+                  }
                   className="w-full max-w-[320px] sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3.5 rounded-full border border-brand-cream/40 hover:border-brand-cream/80 bg-transparent hover:bg-white/10 text-brand-cream text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8BE8B]"
                   id="promotion-hero-secondary-cta"
                 >

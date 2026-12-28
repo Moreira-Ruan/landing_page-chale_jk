@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useState, useEffect, useCallback } from 'react';
-import { MotionConfig } from 'motion/react';
+import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { BookingSection } from './components/BookingSection';
@@ -11,12 +11,24 @@ import { Footer } from './components/Footer';
 import { useAvailability } from './hooks/useAvailability';
 import { PromotionAnnouncement } from './components/PromotionAnnouncement';
 import { PromotionBanner } from './components/PromotionBanner';
+import { CookieConsentBanner } from './components/CookieConsentBanner';
+import {
+  initializeGa4WithConsent,
+  revokeGa4Consent,
+  trackPageView,
+} from './services/analytics';
+import { readStoredConsent, saveStoredConsent } from './services/consent';
 import { EFFECTIVE_FEATURES } from './config/features';
 import { SITE_CONFIG } from './config/site';
 import {
   getAccessiblePromotionBySlug,
   getFeaturedHomePromotions,
 } from './data/promotions';
+import {
+  serializeHomeStructuredData,
+  serializePrivacyStructuredData,
+  serializePromotionStructuredData,
+} from './utils/structuredData';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 
@@ -50,14 +62,20 @@ const resolveTargetElementId = (rawHash: string): string => {
 
 const ROUTE_META = {
   home: {
-    title: `Chalé em Pirenópolis para Casal com Hidromassagem | ${SITE_CONFIG.name}`,
+    title: SITE_CONFIG.homeTitle,
     description: SITE_CONFIG.description,
     canonical: `${SITE_CONFIG.domain}/`,
+    image: `${SITE_CONFIG.domain}/og/chale-jk.jpg`,
+    imageAlt:
+      'Fachada iluminada do Chalé JK em Pirenópolis ao entardecer, com deck de madeira, cordão de luzes e vista para a vegetação nativa',
   },
   privacidade: {
     title: `Política de Privacidade | ${SITE_CONFIG.name} ${SITE_CONFIG.location.city}`,
     description: `Política de Privacidade do site do ${SITE_CONFIG.name} em ${SITE_CONFIG.location.city}, ${SITE_CONFIG.location.state}, com informações sobre hospedagem, métricas e atendimento.`,
     canonical: `${SITE_CONFIG.domain}/privacidade`,
+    image: `${SITE_CONFIG.domain}/og/chale-jk.jpg`,
+    imageAlt:
+      'Fachada iluminada do Chalé JK em Pirenópolis ao entardecer, com deck de madeira, cordão de luzes e vista para a vegetação nativa',
   },
 };
 
@@ -65,6 +83,8 @@ function updateHeadMeta(meta: {
   title: string;
   description: string;
   canonical: string;
+  image?: string;
+  imageAlt?: string;
 }) {
   document.title = meta.title;
 
@@ -80,9 +100,42 @@ function updateHeadMeta(meta: {
   setMeta('meta[name="twitter:title"]', meta.title);
   setMeta('meta[name="twitter:description"]', meta.description);
 
+  if (meta.image) {
+    setMeta('meta[property="og:image"]', meta.image);
+    setMeta('meta[property="og:image:secure_url"]', meta.image);
+    setMeta('meta[name="twitter:image"]', meta.image);
+  }
+  if (meta.imageAlt) {
+    setMeta('meta[property="og:image:alt"]', meta.imageAlt);
+    setMeta('meta[name="twitter:image:alt"]', meta.imageAlt);
+  }
+
   const canonicalEl = document.querySelector('link[rel="canonical"]');
   if (canonicalEl) {
     canonicalEl.setAttribute('href', meta.canonical);
+  }
+}
+
+function syncHeadStructuredData(jsonLdString: string) {
+  const existingScripts = document.querySelectorAll(
+    'head script[type="application/ld+json"]',
+  );
+
+  let targetScript: HTMLScriptElement;
+  if (existingScripts.length > 0) {
+    targetScript = existingScripts[0] as HTMLScriptElement;
+    // Remove eventuais scripts duplicados mantendo sempre um único bloco JSON-LD no <head>
+    for (let i = 1; i < existingScripts.length; i += 1) {
+      existingScripts[i].remove();
+    }
+  } else {
+    targetScript = document.createElement('script');
+    targetScript.type = 'application/ld+json';
+    document.head.appendChild(targetScript);
+  }
+
+  if (targetScript.textContent?.trim() !== jsonLdString.trim()) {
+    targetScript.textContent = jsonLdString;
   }
 }
 
@@ -103,6 +156,18 @@ export default function App({
       ? normalizePath(window.location.pathname)
       : '/';
   });
+  const [isConsentBannerOpen, setIsConsentBannerOpen] = useState(false);
+
+  useEffect(() => {
+    const stored = readStoredConsent();
+    if (!stored) {
+      setIsConsentBannerOpen(true);
+      return;
+    }
+    if (stored.analytics) {
+      initializeGa4WithConsent();
+    }
+  }, []);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -156,6 +221,10 @@ export default function App({
   useEffect(() => {
     if (isPrivacyPage) {
       updateHeadMeta(ROUTE_META.privacidade);
+      syncHeadStructuredData(serializePrivacyStructuredData());
+      if (readStoredConsent()?.analytics) {
+        trackPageView('/privacidade', ROUTE_META.privacidade.title);
+      }
       return;
     }
     if (activePromotionPage) {
@@ -163,11 +232,43 @@ export default function App({
         title: activePromotionPage.seo.title,
         description: activePromotionPage.seo.description,
         canonical: `${SITE_CONFIG.domain}${activePromotionPage.seo.canonicalPath}`,
+        image: `${SITE_CONFIG.domain}/og/reveillon-pirenopolis.jpg`,
+        imageAlt:
+          'Sala aconchegante do Chalé JK ao entardecer, com lareira na Smart TV, sofá, violão e vista panorâmica pelas portas de vidro',
       });
+      syncHeadStructuredData(
+        serializePromotionStructuredData(
+          activePromotionPage,
+          confirmedExternalBlocks,
+        ),
+      );
+      if (readStoredConsent()?.analytics) {
+        trackPageView(
+          activePromotionPage.seo.canonicalPath,
+          activePromotionPage.seo.title,
+        );
+      }
       return;
     }
     updateHeadMeta(ROUTE_META.home);
-  }, [isPrivacyPage, activePromotionPage]);
+    syncHeadStructuredData(serializeHomeStructuredData(ROUTE_META.home.title));
+    if (readStoredConsent()?.analytics) {
+      trackPageView('/', ROUTE_META.home.title);
+    }
+  }, [isPrivacyPage, activePromotionPage, confirmedExternalBlocks]);
+
+  const handleAcceptCookies = useCallback(() => {
+    saveStoredConsent(true);
+    setIsConsentBannerOpen(false);
+    initializeGa4WithConsent();
+    trackPageView(pathname, document.title);
+  }, [pathname]);
+
+  const handleRejectCookies = useCallback(() => {
+    saveStoredConsent(false);
+    setIsConsentBannerOpen(false);
+    revokeGa4Consent();
+  }, []);
 
   const navigateTo = useCallback((targetPath: string, hash?: string) => {
     const normalized = normalizePath(targetPath);
@@ -200,8 +301,9 @@ export default function App({
     EFFECTIVE_FEATURES.availabilityInquiryEnabled;
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion="user">
+        <div
         className="min-h-screen bg-brand-cream text-brand-ink flex flex-col font-sans selection:bg-brand-medium/20 selection:text-brand-dark jk-first-fold-vars"
         style={
           {
@@ -226,28 +328,28 @@ export default function App({
 
         <main className="flex-grow" id="main-content">
           {isPrivacyPage ? (
-            ssrPrivacyNode ?? (
-              <Suspense
-                fallback={
-                  <div className="min-h-[60vh] bg-brand-cream" aria-busy="true" />
-                }
-              >
+            <Suspense
+              fallback={
+                <div className="min-h-[60vh] bg-brand-cream" aria-busy="true" />
+              }
+            >
+              {ssrPrivacyNode ?? (
                 <PrivacyPolicy onBackHome={() => navigateTo('/')} />
-              </Suspense>
-            )
+              )}
+            </Suspense>
           ) : activePromotionPage ? (
-            ssrPromotionNode ?? (
-              <Suspense
-                fallback={
-                  <div className="min-h-[60vh] bg-brand-cream" aria-busy="true" />
-                }
-              >
+            <Suspense
+              fallback={
+                <div className="min-h-[60vh] bg-brand-cream" aria-busy="true" />
+              }
+            >
+              {ssrPromotionNode ?? (
                 <PromotionPage
                   campaign={activePromotionPage}
                   onNavigateHome={(hash) => navigateTo('/', hash)}
                 />
-              </Suspense>
-            )
+              )}
+            </Suspense>
           ) : (
             <>
               <HeroSection />
@@ -266,7 +368,17 @@ export default function App({
           )}
         </main>
 
-        <Footer onNavigate={navigateTo} />
+        <Footer
+          onNavigate={navigateTo}
+          onOpenCookiePreferences={() => setIsConsentBannerOpen(true)}
+        />
+
+        <CookieConsentBanner
+          isOpen={isConsentBannerOpen}
+          onAccept={handleAcceptCookies}
+          onReject={handleRejectCookies}
+          onNavigatePrivacy={() => navigateTo('/privacidade')}
+        />
 
         {/* Monitoramento de acessos em tempo real da Vercel */}
         <Analytics />
@@ -275,5 +387,6 @@ export default function App({
         <SpeedInsights />
       </div>
     </MotionConfig>
+    </LazyMotion>
   );
 }

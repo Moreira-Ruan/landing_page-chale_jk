@@ -1,6 +1,8 @@
 import React, { lazy, Suspense, useRef, useState } from 'react';
 import { EFFECTIVE_FEATURES } from '../config/features';
+import { shouldPlayInitialHeroSequence } from '../config/motion';
 import { useAvailability } from '../hooks/useAvailability';
+import { trackAnalyticsEvent } from '../services/analytics';
 import type { ISODateString } from '../types/booking';
 import { calculateNights } from '../utils/dates';
 import { BookingBar } from './BookingBar';
@@ -19,19 +21,35 @@ export const BookingSection: React.FC = () => {
   const {
     externalBlockedPeriods,
     status: availabilityStatus,
+    isRevalidating,
     refresh: refreshAvailability,
   } = useAvailability();
   const [checkIn, setCheckIn] = useState<ISODateString | null>(null);
   const [checkOut, setCheckOut] = useState<ISODateString | null>(null);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
+  const [playEntrance] = useState(() => shouldPlayInitialHeroSequence());
 
   const barContainerRef = useRef<HTMLDivElement | null>(null);
   const consultBtnRef = useRef<HTMLButtonElement | null>(null);
+  const hasTrackedBookingStartRef = useRef(false);
 
   if (!EFFECTIVE_FEATURES.availabilityInquiryEnabled) {
     return null;
   }
+
+  const notifyBookingStart = (placement: string) => {
+    if (hasTrackedBookingStartRef.current) return;
+    const tracked = trackAnalyticsEvent('booking_start', {
+      section: 'booking_section',
+      placement,
+      page_type: 'home',
+      booking_type: 'standard',
+    });
+    if (tracked) {
+      hasTrackedBookingStartRef.current = true;
+    }
+  };
 
   const handleApplyDates = (
     nextCheckIn: ISODateString | null,
@@ -39,6 +57,24 @@ export const BookingSection: React.FC = () => {
   ) => {
     setCheckIn(nextCheckIn);
     setCheckOut(nextCheckOut);
+
+    if (!nextCheckIn && !nextCheckOut) {
+      hasTrackedBookingStartRef.current = false;
+      return;
+    }
+
+    if (nextCheckIn && nextCheckOut) {
+      const nights = calculateNights(nextCheckIn, nextCheckOut);
+      if (nights && nights > 0) {
+        trackAnalyticsEvent('booking_dates_selected', {
+          section: 'booking_calendar',
+          placement: 'apply_dates',
+          page_type: 'home',
+          booking_type: 'standard',
+          nights_count: nights,
+        });
+      }
+    }
   };
 
   const handleConsultClick = () => {
@@ -52,6 +88,7 @@ export const BookingSection: React.FC = () => {
     }
 
     // Sem datas ou apenas entrada -> abre calendário orientando seleção
+    notifyBookingStart('consult_cta');
     setIsCalendarOpen(true);
   };
 
@@ -67,19 +104,24 @@ export const BookingSection: React.FC = () => {
       aria-label="Consulta de disponibilidade"
     >
       <div ref={barContainerRef}>
-        <BookingBar
-          checkIn={checkIn}
-          checkOut={checkOut}
-          isCalendarOpen={isCalendarOpen}
-          onOpenCalendar={() => {
-            setIsCalendarOpen((prev) => {
-              if (!prev) void refreshAvailability(false);
-              return !prev;
-            });
-          }}
-          onConsult={handleConsultClick}
-          consultBtnRef={consultBtnRef}
-        />
+        <div className={playEntrance ? 'jk-booking-bar-enter' : ''}>
+          <BookingBar
+            checkIn={checkIn}
+            checkOut={checkOut}
+            isCalendarOpen={isCalendarOpen}
+            onOpenCalendar={() => {
+              setIsCalendarOpen((prev) => {
+                if (!prev) {
+                  notifyBookingStart('date_bar');
+                  void refreshAvailability(false);
+                }
+                return !prev;
+              });
+            }}
+            onConsult={handleConsultClick}
+            consultBtnRef={consultBtnRef}
+          />
+        </div>
 
         {(isCalendarOpen || (checkIn !== null && checkOut !== null)) && (
           <Suspense fallback={null}>
@@ -88,7 +130,12 @@ export const BookingSection: React.FC = () => {
               checkIn={checkIn}
               checkOut={checkOut}
               onApply={handleApplyDates}
-              onClose={() => setIsCalendarOpen(false)}
+              onClose={() => {
+                setIsCalendarOpen(false);
+                if (!checkIn && !checkOut) {
+                  hasTrackedBookingStartRef.current = false;
+                }
+              }}
               anchorRef={barContainerRef}
               returnFocusRef={consultBtnRef}
               extraBlockedPeriods={externalBlockedPeriods}
@@ -104,11 +151,15 @@ export const BookingSection: React.FC = () => {
             isOpen={isSummaryOpen}
             checkIn={checkIn}
             checkOut={checkOut}
-            onClose={() => setIsSummaryOpen(false)}
+            onClose={() => {
+              setIsSummaryOpen(false);
+              hasTrackedBookingStartRef.current = false;
+            }}
             onEditDates={handleEditDates}
             returnFocusRef={consultBtnRef}
             extraBlockedPeriods={externalBlockedPeriods}
             availabilityStatus={availabilityStatus}
+            isRevalidatingAvailability={isRevalidating}
             onRevalidateAvailability={refreshAvailability}
           />
         </Suspense>

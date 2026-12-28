@@ -32,8 +32,9 @@ export const AmenitiesSection: React.FC = () => {
             Conforto em cada detalhe
           </h2>
           <p className="text-brand-dark/80 font-sans font-normal mt-4 text-sm sm:text-base leading-relaxed [text-wrap:pretty]">
-            Da hidromassagem aquecida às noites junto à fogueira, cada detalhe
-            foi pensado para tornar sua estadia a dois ainda mais especial.
+            Aproveitem a hidromassagem aquecida para dois, descansem na rede
+            suspensa e desfrutem de noites junto à fogueira. O chalé conta ainda
+            com cama queen size e cozinha equipada para preparar suas refeições.
           </p>
         </ProgressiveReveal>
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { Info, X } from 'lucide-react';
 import {
   ACCESSIBILITY_INFO,
@@ -154,7 +154,7 @@ export const AmenitiesModal: React.FC<AmenitiesModalProps> = ({
   return (
     <AnimatePresence>
       {isOpen && (
-        <motion.div
+        <m.div
           key="amenities-modal-backdrop"
           initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
           animate={{
@@ -171,7 +171,7 @@ export const AmenitiesModal: React.FC<AmenitiesModalProps> = ({
           }}
           id="amenities-modal-backdrop"
         >
-          <motion.div
+          <m.div
             ref={dialogRef}
             key="amenities-modal-dialog"
             initial={activeVariants.initial}
@@ -241,7 +241,7 @@ export const AmenitiesModal: React.FC<AmenitiesModalProps> = ({
                               {item.name}
                             </span>
                             {item.description && (
-                              <span className="font-sans font-normal text-xs sm:text-sm text-brand-dark/70 block mt-0.5 leading-relaxed">
+                              <span className="font-sans font-normal text-xs sm:text-sm text-brand-dark/75 block mt-0.5 leading-relaxed">
                                 {item.description}
                               </span>
                             )}
@@ -274,8 +274,8 @@ export const AmenitiesModal: React.FC<AmenitiesModalProps> = ({
                 </div>
               </div>
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

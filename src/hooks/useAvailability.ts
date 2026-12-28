@@ -7,7 +7,7 @@ import {
 } from '../services/availability';
 
 export function useAvailability(): AvailabilityStoreState & {
-  refresh: (force?: boolean) => Promise<AvailabilityStoreState>;
+  refresh: (force?: boolean, maxAgeMs?: number) => Promise<AvailabilityStoreState>;
 } {
   const snapshot = useSyncExternalStore(
     subscribeAvailability,
@@ -20,7 +20,8 @@ export function useAvailability(): AvailabilityStoreState & {
   }, []);
 
   const refresh = useCallback(
-    (force = false) => refreshAvailability({ force }),
+    (force = false, maxAgeMs?: number) =>
+      refreshAvailability({ force, maxAgeMs }),
     [],
   );
 

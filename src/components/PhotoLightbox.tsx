@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { GalleryItem } from '../types/gallery';
 
@@ -245,7 +245,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
   return (
     <AnimatePresence>
       {isOpen && currentPhoto && (
-        <motion.div
+        <m.div
           key="photo-lightbox-backdrop"
           initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
           animate={{
@@ -325,7 +325,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
 
             <div className="flex-1 min-w-0 flex justify-center">
               <AnimatePresence mode="wait" initial={false}>
-                <motion.h4
+                <m.h4
                   key={currentPhoto.id}
                   initial={shouldReduceMotion ? false : { opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -338,7 +338,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                   id="lightbox-title"
                 >
                   {currentPhoto.title}
-                </motion.h4>
+                </m.h4>
               </AnimatePresence>
             </div>
 
@@ -359,7 +359,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
           </div>
 
           {/* Palco central: animação de escala apenas na abertura/fechamento do visualizador */}
-          <motion.div
+          <m.div
             initial={
               shouldReduceMotion ? false : { opacity: 0, scale: 0.975 }
             }
@@ -406,19 +406,23 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                   alt=""
                   aria-hidden="true"
                   width={1800}
-                  height={2400}
+                  height={Math.round(
+                    (previousPhoto.height / previousPhoto.width) * 1800,
+                  )}
                   decoding="async"
                   className="absolute inset-0 m-auto max-h-[calc(100dvh-6rem)] max-w-full w-auto h-auto object-contain rounded-lg pointer-events-none"
                 />
               )}
 
-              <motion.img
+              <m.img
                 key={`curr-${currentPhoto.id}`}
                 src={resolveTargetLightboxSrc(currentPhoto)}
                 sizes={LIGHTBOX_SIZES}
                 alt={currentPhoto.alt}
                 width={1800}
-                height={2400}
+                height={Math.round(
+                  (currentPhoto.height / currentPhoto.width) * 1800,
+                )}
                 decoding="async"
                 fetchPriority="high"
                 initial={
@@ -459,7 +463,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
             >
               <ChevronRight size={22} strokeWidth={1.85} aria-hidden="true" />
             </button>
-          </motion.div>
+          </m.div>
 
           {/* Navegação inferior acessível no mobile */}
           <div
@@ -485,7 +489,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
               <ChevronRight size={22} strokeWidth={1.85} aria-hidden="true" />
             </button>
           </div>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
   );
