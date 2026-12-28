@@ -1,10 +1,42 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { register } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 
+const WEBP_STUB_LOADER =
+  'export function load(url, context, nextLoad) { if (url.endsWith(".webp")) { return { format: "module", shortCircuit: true, source: "export default " + JSON.stringify(url) + ";" }; } return nextLoad(url, context); }';
+register(`data:text/javascript,${encodeURIComponent(WEBP_STUB_LOADER)}`);
+
+const galleryModule = await import('../src/data/gallery.ts');
+
 const ROOT_DIR = process.cwd();
 const ACCOMMODATION_DIR = path.join(ROOT_DIR, 'src/assets/images/accommodation');
+
+function readWebpDimensions(filePath: string): { width: number; height: number } {
+  const buf = fs.readFileSync(filePath);
+  const fourcc = buf.toString('ascii', 12, 16);
+  if (fourcc === 'VP8 ') {
+    return {
+      width: buf.readUInt16LE(26) & 0x3fff,
+      height: buf.readUInt16LE(28) & 0x3fff,
+    };
+  }
+  if (fourcc === 'VP8L') {
+    const bits = buf.readUInt32LE(21);
+    return {
+      width: (bits & 0x3fff) + 1,
+      height: ((bits >> 14) & 0x3fff) + 1,
+    };
+  }
+  if (fourcc === 'VP8X') {
+    return {
+      width: (buf[24] | (buf[25] << 8) | (buf[26] << 16)) + 1,
+      height: (buf[27] | (buf[28] << 8) | (buf[29] << 16)) + 1,
+    };
+  }
+  throw new Error(`Formato WebP não suportado em ${filePath}`);
+}
 
 const EXPECTED_SLUGS = [
   'hidromassagem',
@@ -121,12 +153,131 @@ test('3. Hero desktop usa nova fachada, Hero mobile preservada e background.webp
   assert.equal(indexHtml.includes('background.webp'), false);
 });
 
-test('4. Galeria mantém contadores dinâmicos e evento gallery_open preservado', () => {
+test('4. Galeria mantém curadoria responsiva, contadores dinâmicos e evento gallery_open preservado', () => {
   const accSource = fs.readFileSync(
     path.join(ROOT_DIR, 'src/components/AccommodationSection.tsx'),
     'utf8',
   );
+  assert.ok(accSource.includes('getGalleryItemsForDevice'));
+  assert.ok(accSource.includes('resolveGalleryIndexInCollection'));
   assert.ok(accSource.includes('{mobileSlideIndex + 1} / {totalItems}'));
   assert.ok(accSource.includes('{totalItems} fotos'));
   assert.ok(accSource.includes("trackAnalyticsEvent('gallery_open'"));
+  assert.equal(accSource.includes('window.innerWidth'), false);
+
+  const lightboxSource = fs.readFileSync(
+    path.join(ROOT_DIR, 'src/components/PhotoLightbox.tsx'),
+    'utf8',
+  );
+  assert.ok(lightboxSource.includes('{activeIndex + 1} / {totalItems}'));
+  assert.ok(lightboxSource.includes('resolveGalleryIndexInCollection'));
+});
+
+test('5. Classificação por dimensões reais e coleções desktop (11) e mobile (12)', () => {
+  const {
+    GALLERY_ITEMS,
+    DESKTOP_GALLERY_SLUGS,
+    MOBILE_GALLERY_SLUGS,
+    getGalleryItemOrientation,
+    getDesktopGalleryItems,
+    getMobileGalleryItems,
+    getGalleryItemsForDevice,
+  } = galleryModule;
+
+  assert.equal(GALLERY_ITEMS.length, 23);
+
+  for (const item of GALLERY_ITEMS) {
+    const dims1080 = readWebpDimensions(
+      path.join(ACCOMMODATION_DIR, `${item.slug}-1080.webp`),
+    );
+    assert.equal(item.width, dims1080.width, `Largura divergente para ${item.slug}`);
+    assert.equal(item.height, dims1080.height, `Altura divergente para ${item.slug}`);
+
+    const expectedOrientation =
+      dims1080.width >= dims1080.height ? 'horizontal' : 'vertical';
+    assert.equal(getGalleryItemOrientation(item), expectedOrientation);
+  }
+
+  const desktopItems = getDesktopGalleryItems();
+  const mobileItems = getMobileGalleryItems();
+
+  assert.equal(desktopItems.length, 11);
+  assert.equal(mobileItems.length, 12);
+  assert.deepEqual(
+    desktopItems.map((i) => i.slug),
+    [...DESKTOP_GALLERY_SLUGS],
+  );
+  assert.deepEqual(
+    mobileItems.map((i) => i.slug),
+    [...MOBILE_GALLERY_SLUGS],
+  );
+  assert.ok(desktopItems.every((i) => getGalleryItemOrientation(i) === 'horizontal'));
+  assert.ok(mobileItems.every((i) => getGalleryItemOrientation(i) === 'vertical'));
+  assert.deepEqual(getGalleryItemsForDevice(true), desktopItems);
+  assert.deepEqual(getGalleryItemsForDevice(false), mobileItems);
+});
+
+test('6. Equivalências, abertura pelo mosaico e preservação de índice ao alternar dispositivo', () => {
+  const {
+    GALLERY_ITEMS,
+    MOSAIC_FEATURED_SLUGS,
+    getGalleryItemOrientation,
+    getDesktopGalleryItems,
+    getMobileGalleryItems,
+    getMosaicGalleryItems,
+    resolveGalleryIndexInCollection,
+  } = galleryModule;
+
+  const bySlug = new Map(GALLERY_ITEMS.map((i) => [i.slug, i]));
+  const desktopItems = getDesktopGalleryItems();
+  const mobileItems = getMobileGalleryItems();
+  const mosaicItems = getMosaicGalleryItems();
+
+  assert.deepEqual(
+    mosaicItems.map((i) => i.slug),
+    [...MOSAIC_FEATURED_SLUGS],
+  );
+
+  // Toda foto deve possuir equivalente válido na orientação oposta
+  for (const item of GALLERY_ITEMS) {
+    assert.ok(item.equivalentSlug, `Falta equivalentSlug em ${item.slug}`);
+    const eq = bySlug.get(item.equivalentSlug);
+    assert.ok(eq, `equivalentSlug inválido em ${item.slug}: ${item.equivalentSlug}`);
+    assert.notEqual(
+      getGalleryItemOrientation(item),
+      getGalleryItemOrientation(eq),
+      `Equivalente de ${item.slug} deveria ter orientação oposta`,
+    );
+  }
+
+  // Mosaico desktop: hidromassagem vertical abre hidromassagem-horizontal
+  const hidroVertical = mosaicItems[0];
+  assert.equal(hidroVertical.slug, 'hidromassagem');
+  const resolvedHidroDesktopIdx = resolveGalleryIndexInCollection(
+    hidroVertical,
+    desktopItems,
+  );
+  assert.equal(
+    desktopItems[resolvedHidroDesktopIdx]?.slug,
+    'hidromassagem-horizontal',
+  );
+
+  // Os demais 4 itens do mosaico abrem diretamente sua versão correspondente no desktop
+  for (const item of mosaicItems.slice(1)) {
+    const idx = resolveGalleryIndexInCollection(item, desktopItems);
+    assert.equal(desktopItems[idx]?.slug, item.slug);
+  }
+
+  // Alternância entre coleções sempre retorna índices válidos e preserva o equivalente
+  for (const dItem of desktopItems) {
+    const mIdx = resolveGalleryIndexInCollection(dItem, mobileItems);
+    assert.ok(mIdx >= 0 && mIdx < mobileItems.length);
+    assert.equal(mobileItems[mIdx]?.slug, dItem.equivalentSlug);
+  }
+
+  for (const mItem of mobileItems) {
+    const dIdx = resolveGalleryIndexInCollection(mItem, desktopItems);
+    assert.ok(dIdx >= 0 && dIdx < desktopItems.length);
+    assert.equal(desktopItems[dIdx]?.slug, mItem.equivalentSlug);
+  }
 });

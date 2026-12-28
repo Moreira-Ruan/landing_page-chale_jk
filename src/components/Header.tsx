@@ -3,7 +3,6 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { CalendarDays, Instagram, Menu, MessageCircle, X } from 'lucide-react';
 import { Logo } from './Logo';
 import { EFFECTIVE_FEATURES } from '../config/features';
-import { shouldPlayInitialHeroSequence } from '../config/motion';
 import { SITE_CONFIG } from '../config/site';
 import { getAnalyticsPageType, trackAnalyticsEvent } from '../services/analytics';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
@@ -60,7 +59,6 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigate,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [playNavEntrance] = useState(() => shouldPlayInitialHeroSequence());
   const [isScrolled, setIsScrolled] = useState(false);
   const isHomePage = currentPath === '/';
   const [activeSection, setActiveSection] = useState<SectionKey | null>(() =>
@@ -203,11 +201,7 @@ export const Header: React.FC<HeaderProps> = ({
       }`}
       id="main-header"
     >
-      <div
-        className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${
-          playNavEntrance ? 'jk-nav-inner-enter' : ''
-        }`}
-      >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] h-[76px] md:h-[96px] gap-4">
           {/* Coluna Esquerda: Navegação Desktop */}
           <nav

@@ -1,4 +1,4 @@
-import type { GalleryItem } from '../types/gallery';
+import type { GalleryItem, GalleryOrientation } from '../types/gallery';
 
 import fachada600 from '../assets/images/accommodation/fachada-600.webp';
 import fachada1080 from '../assets/images/accommodation/fachada-1080.webp';
@@ -153,6 +153,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: true,
     order: 1,
     date: 'Registro oficial',
+    equivalentSlug: 'hidromassagem-horizontal',
   },
   {
     id: 'acc-fachada-ampla-horizontal',
@@ -175,6 +176,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: true,
     order: 2,
     date: 'Registro oficial',
+    equivalentSlug: 'fachada',
   },
   {
     id: 'acc-quarto-horizontal',
@@ -197,6 +199,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: true,
     order: 3,
     date: 'Registro oficial',
+    equivalentSlug: 'quarto',
   },
   {
     id: 'acc-sala-horizontal',
@@ -219,6 +222,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: true,
     order: 4,
     date: 'Registro oficial',
+    equivalentSlug: 'sala',
   },
   {
     id: 'acc-cozinha-horizontal',
@@ -241,6 +245,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: true,
     order: 5,
     date: 'Registro oficial',
+    equivalentSlug: 'cozinha-vertical',
   },
   {
     id: 'acc-visao-fundo-horizontal',
@@ -263,6 +268,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 6,
     date: 'Registro oficial',
+    equivalentSlug: 'visao-fundo-vertical',
   },
   {
     id: 'acc-mesa-jantar-horizontal',
@@ -285,6 +291,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 7,
     date: 'Registro oficial',
+    equivalentSlug: 'mesa-jantar-vertical',
   },
   {
     id: 'acc-fachada',
@@ -307,6 +314,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 8,
     date: 'Registro oficial',
+    equivalentSlug: 'fachada-ampla-horizontal',
   },
   {
     id: 'acc-balcao-horizontal',
@@ -329,6 +337,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 9,
     date: 'Registro oficial',
+    equivalentSlug: 'balcao-vertical',
   },
   {
     id: 'acc-banheiro',
@@ -351,6 +360,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 10,
     date: 'Registro oficial',
+    equivalentSlug: 'banheiro-horizontal',
   },
   {
     id: 'acc-quarto',
@@ -373,6 +383,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 11,
     date: 'Registro oficial',
+    equivalentSlug: 'quarto-horizontal',
   },
   {
     id: 'acc-sala-cortina',
@@ -395,6 +406,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 12,
     date: 'Registro oficial',
+    equivalentSlug: 'sala-horizontal',
   },
   {
     id: 'acc-cozinha-vertical',
@@ -417,6 +429,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 13,
     date: 'Registro oficial',
+    equivalentSlug: 'cozinha-horizontal',
   },
   {
     id: 'acc-hidromassagem-horizontal',
@@ -439,6 +452,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 14,
     date: 'Registro oficial',
+    equivalentSlug: 'hidromassagem',
   },
   {
     id: 'acc-mesa-jantar-vertical',
@@ -461,6 +475,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 15,
     date: 'Registro oficial',
+    equivalentSlug: 'mesa-jantar-horizontal',
   },
   {
     id: 'acc-fachada-horizontal',
@@ -483,6 +498,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 16,
     date: 'Registro oficial',
+    equivalentSlug: 'fachada',
   },
   {
     id: 'acc-visao-fundo-vertical',
@@ -505,6 +521,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 17,
     date: 'Registro oficial',
+    equivalentSlug: 'visao-fundo-horizontal',
   },
   {
     id: 'acc-mesa-horizontal',
@@ -527,6 +544,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 18,
     date: 'Registro oficial',
+    equivalentSlug: 'mesa-jantar',
   },
   {
     id: 'acc-balcao-vertical',
@@ -549,6 +567,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 19,
     date: 'Registro oficial',
+    equivalentSlug: 'balcao-horizontal',
   },
   {
     id: 'acc-banheiro-horizontal',
@@ -571,6 +590,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 20,
     date: 'Registro oficial',
+    equivalentSlug: 'banheiro',
   },
   {
     id: 'acc-sala-mesa-vista',
@@ -593,6 +613,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 21,
     date: 'Registro oficial',
+    equivalentSlug: 'sala-horizontal',
   },
   {
     id: 'acc-mesa-jantar',
@@ -615,6 +636,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 22,
     date: 'Registro oficial',
+    equivalentSlug: 'mesa-horizontal',
   },
   {
     id: 'acc-sala',
@@ -637,11 +659,111 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
     order: 23,
     date: 'Registro oficial',
+    equivalentSlug: 'sala-horizontal',
   },
 ];
 
+/**
+ * Ordem curada da coleção Desktop (>= 768px): 11 fotografias horizontais (4:3)
+ * priorizando fachada ampla, hidromassagem, quarto, sala, cozinha, escada,
+ * mesa de jantar, banheiro, balcão e variações complementares sem repetição adjacente.
+ */
+export const DESKTOP_GALLERY_SLUGS = [
+  'fachada-ampla-horizontal',
+  'hidromassagem-horizontal',
+  'quarto-horizontal',
+  'sala-horizontal',
+  'cozinha-horizontal',
+  'visao-fundo-horizontal',
+  'mesa-jantar-horizontal',
+  'banheiro-horizontal',
+  'balcao-horizontal',
+  'fachada-horizontal',
+  'mesa-horizontal',
+] as const;
+
+/**
+ * Ordem curada da coleção Mobile (< 768px): 12 fotografias verticais (3:4)
+ * priorizando hidromassagem, fachada, quarto, sala, cozinha, escada,
+ * mesa de jantar, banheiro, balcão e variações complementares distribuídas.
+ */
+export const MOBILE_GALLERY_SLUGS = [
+  'hidromassagem',
+  'fachada',
+  'quarto',
+  'sala',
+  'cozinha-vertical',
+  'visao-fundo-vertical',
+  'mesa-jantar-vertical',
+  'banheiro',
+  'balcao-vertical',
+  'sala-cortina',
+  'mesa-jantar',
+  'sala-mesa-vista',
+] as const;
+
+export function getGalleryItemOrientation(
+  item: Pick<GalleryItem, 'width' | 'height'>,
+): GalleryOrientation {
+  return item.width >= item.height ? 'horizontal' : 'vertical';
+}
+
 export function getOrderedGalleryItems(): GalleryItem[] {
   return [...GALLERY_ITEMS].sort((a, b) => a.order - b.order);
+}
+
+export function getDesktopGalleryItems(): GalleryItem[] {
+  const bySlug = new Map(GALLERY_ITEMS.map((item) => [item.slug, item]));
+  return DESKTOP_GALLERY_SLUGS.map((slug) => bySlug.get(slug)).filter(
+    (item): item is GalleryItem =>
+      Boolean(item) && getGalleryItemOrientation(item) === 'horizontal',
+  );
+}
+
+export function getMobileGalleryItems(): GalleryItem[] {
+  const bySlug = new Map(GALLERY_ITEMS.map((item) => [item.slug, item]));
+  return MOBILE_GALLERY_SLUGS.map((slug) => bySlug.get(slug)).filter(
+    (item): item is GalleryItem =>
+      Boolean(item) && getGalleryItemOrientation(item) === 'vertical',
+  );
+}
+
+export function getGalleryItemsForDevice(isDesktop: boolean): GalleryItem[] {
+  return isDesktop ? getDesktopGalleryItems() : getMobileGalleryItems();
+}
+
+export function resolveGalleryIndexInCollection(
+  itemOrSlug: GalleryItem | string,
+  collection: readonly GalleryItem[],
+  allItems: readonly GalleryItem[] = GALLERY_ITEMS,
+): number {
+  if (collection.length === 0) return -1;
+  const targetSlug =
+    typeof itemOrSlug === 'string' ? itemOrSlug : itemOrSlug.slug;
+
+  const directIdx = collection.findIndex((entry) => entry.slug === targetSlug);
+  if (directIdx !== -1) return directIdx;
+
+  const sourceItem =
+    typeof itemOrSlug === 'string'
+      ? allItems.find((entry) => entry.slug === targetSlug)
+      : itemOrSlug;
+
+  if (sourceItem?.equivalentSlug) {
+    const eqIdx = collection.findIndex(
+      (entry) => entry.slug === sourceItem.equivalentSlug,
+    );
+    if (eqIdx !== -1) return eqIdx;
+  }
+
+  if (sourceItem?.category) {
+    const catIdx = collection.findIndex(
+      (entry) => entry.category === sourceItem.category,
+    );
+    if (catIdx !== -1) return catIdx;
+  }
+
+  return 0;
 }
 
 export function getMosaicGalleryItems(): GalleryItem[] {

@@ -1,10 +1,11 @@
-import React, { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ChevronLeft, ChevronRight, LayoutGrid, X } from 'lucide-react';
 import {
+  getGalleryItemsForDevice,
   getMosaicGalleryItems,
-  getOrderedGalleryItems,
+  resolveGalleryIndexInCollection,
 } from '../data/gallery';
 import { MOTION_TIMING } from '../config/motion';
 import { trackAnalyticsEvent } from '../services/analytics';
@@ -18,29 +19,34 @@ const PhotoLightbox = lazy(() =>
 
 const SECTION_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-function useIsDesktop(breakpointPx = 1024): boolean {
+function useMinWidth(breakpointPx: number): boolean {
   // Inicia com true para manter consistência com pré-renderização estática e atualiza no cliente
-  const [isDesktop, setIsDesktop] = useState<boolean>(true);
+  const [matches, setMatches] = useState<boolean>(true);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mediaQuery = window.matchMedia(`(min-width: ${breakpointPx}px)`);
-    const update = () => setIsDesktop(mediaQuery.matches);
+    const update = () => setMatches(mediaQuery.matches);
     update();
     mediaQuery.addEventListener('change', update);
     return () => mediaQuery.removeEventListener('change', update);
   }, [breakpointPx]);
 
-  return isDesktop;
+  return matches;
 }
 
 export const AccommodationSection: React.FC = () => {
   const shouldReduceMotion = useReducedMotion();
-  const isDesktop = useIsDesktop(1024);
+  // Layout do mosaico vs carrossel (>= 1024px); curadoria da coleção (>= 768px vs < 768px)
+  const isDesktopLayout = useMinWidth(1024);
+  const isDesktopCollection = useMinWidth(768);
 
-  const orderedItems = getOrderedGalleryItems();
-  const mosaicItems = getMosaicGalleryItems();
-  const totalItems = orderedItems.length;
+  const activeItems = useMemo(
+    () => getGalleryItemsForDevice(isDesktopCollection),
+    [isDesktopCollection],
+  );
+  const mosaicItems = useMemo(() => getMosaicGalleryItems(), []);
+  const totalItems = activeItems.length;
 
   const [mobileSlideIndex, setMobileSlideIndex] = useState(0);
   const [loadedMobileSlides, setLoadedMobileSlides] = useState<Set<number>>(
@@ -53,6 +59,9 @@ export const AccommodationSection: React.FC = () => {
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const allPhotosReturnFocusRef = useRef<HTMLElement | null>(null);
   const allPhotosCloseBtnRef = useRef<HTMLButtonElement | null>(null);
+  const mobileSlideSlugRef = useRef<string | null>(activeItems[0]?.slug ?? null);
+  const activeLightboxSlugRef = useRef<string | null>(null);
+  const prevActiveItemsRef = useRef<GalleryItem[]>(activeItems);
 
   // Controle de swipe sem disparo acidental de clique no Embla
   const isDraggingRef = useRef(false);
@@ -71,6 +80,7 @@ export const AccommodationSection: React.FC = () => {
     const onSelect = () => {
       const idx = emblaApi.selectedScrollSnap();
       setMobileSlideIndex(idx);
+      mobileSlideSlugRef.current = activeItems[idx]?.slug ?? null;
       if (totalItems > 0) {
         const prevIdx = (idx - 1 + totalItems) % totalItems;
         const nextIdx = (idx + 1) % totalItems;
@@ -114,7 +124,45 @@ export const AccommodationSection: React.FC = () => {
       emblaApi.off('scroll', onScroll);
       emblaApi.off('pointerUp', onPointerUp);
     };
-  }, [emblaApi]);
+  }, [emblaApi, activeItems, totalItems]);
+
+  // Sincroniza carrossel e lightbox caso a coleção mude em redimensionamento/rotação
+  useEffect(() => {
+    if (prevActiveItemsRef.current === activeItems) return;
+    prevActiveItemsRef.current = activeItems;
+
+    if (totalItems > 0) {
+      const targetCarouselIdx = mobileSlideSlugRef.current
+        ? resolveGalleryIndexInCollection(mobileSlideSlugRef.current, activeItems)
+        : 0;
+      const safeCarouselIdx = Math.max(0, Math.min(targetCarouselIdx, totalItems - 1));
+      setMobileSlideIndex(safeCarouselIdx);
+      mobileSlideSlugRef.current = activeItems[safeCarouselIdx]?.slug ?? null;
+      setLoadedMobileSlides(
+        new Set([
+          safeCarouselIdx,
+          (safeCarouselIdx + 1) % totalItems,
+          (safeCarouselIdx - 1 + totalItems) % totalItems,
+        ]),
+      );
+      if (emblaApi) {
+        emblaApi.reInit();
+        emblaApi.scrollTo(safeCarouselIdx, true);
+      }
+    }
+
+    if (selectedIndex !== null && activeLightboxSlugRef.current) {
+      const mappedLightboxIdx = resolveGalleryIndexInCollection(
+        activeLightboxSlugRef.current,
+        activeItems,
+      );
+      if (mappedLightboxIdx !== -1) {
+        setSelectedIndex(mappedLightboxIdx);
+        activeLightboxSlugRef.current =
+          activeItems[mappedLightboxIdx]?.slug ?? null;
+      }
+    }
+  }, [activeItems, totalItems, emblaApi, selectedIndex]);
 
   const openPhotoModal = useCallback(
     (
@@ -122,10 +170,11 @@ export const AccommodationSection: React.FC = () => {
       origin: 'main' | 'all',
       triggerEl?: HTMLElement | null,
     ) => {
-      const idx = orderedItems.findIndex((entry) => entry.id === item.id);
+      const idx = resolveGalleryIndexInCollection(item, activeItems);
       if (idx === -1) return;
       lastTriggerRef.current =
         triggerEl ?? (document.activeElement as HTMLElement | null);
+      activeLightboxSlugRef.current = activeItems[idx]?.slug ?? item.slug;
       setOpenedFrom(origin);
       setSelectedIndex(idx);
       trackAnalyticsEvent('gallery_open', {
@@ -134,11 +183,12 @@ export const AccommodationSection: React.FC = () => {
         page_type: 'home',
       });
     },
-    [orderedItems],
+    [activeItems],
   );
 
   const closePhotoModal = useCallback(() => {
     setSelectedIndex(null);
+    activeLightboxSlugRef.current = null;
     window.requestAnimationFrame(() => {
       lastTriggerRef.current?.focus();
     });
@@ -229,7 +279,7 @@ export const AccommodationSection: React.FC = () => {
 
         {/* Galeria Principal: Mosaico no Desktop (>=1024px) OU Carrossel Embla no Mobile/Tablet */}
         <ProgressiveReveal delayMs={90}>
-          {isDesktop ? (
+          {isDesktopLayout ? (
             /* MOSAICO DESKTOP (5 fotografias: 40% principal à esquerda + 2x2 à direita) */
             <div
               className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] grid-rows-[minmax(0,1fr)] gap-3 h-[clamp(450px,37vw,580px)]"
@@ -373,7 +423,7 @@ export const AccommodationSection: React.FC = () => {
                   aria-label="Fotos da acomodação Chalé JK"
                 >
                   <div className="flex touch-pan-y">
-                    {orderedItems.map((item, idx) => {
+                    {activeItems.map((item, idx) => {
                       const shouldLoadSlide = loadedMobileSlides.has(idx);
                       return (
                         <div
@@ -531,7 +581,7 @@ export const AccommodationSection: React.FC = () => {
                 className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5"
                 id="all-photos-grid"
               >
-                {orderedItems.map((item) => (
+                {activeItems.map((item) => (
                   <button
                     key={item.id}
                     type="button"
@@ -539,7 +589,7 @@ export const AccommodationSection: React.FC = () => {
                       openPhotoModal(item, 'all', e.currentTarget)
                     }
                     aria-label={`Ampliar foto: ${item.title}`}
-                    className="relative aspect-[3/4] w-full rounded-xl sm:rounded-2xl overflow-hidden bg-[var(--color-brand-frame)] group cursor-pointer text-left"
+                    className="relative aspect-[3/4] md:aspect-[4/3] w-full rounded-xl sm:rounded-2xl overflow-hidden bg-[var(--color-brand-frame)] group cursor-pointer text-left"
                     id={`all-photos-item-${item.slug}`}
                   >
                     <ResponsiveImage
@@ -567,10 +617,13 @@ export const AccommodationSection: React.FC = () => {
       {selectedIndex !== null && (
         <Suspense fallback={null}>
           <PhotoLightbox
-            items={orderedItems}
+            items={activeItems}
             initialIndex={selectedIndex}
             openedFrom={openedFrom}
             onClose={closePhotoModal}
+            onActiveItemChange={(item) => {
+              activeLightboxSlugRef.current = item.slug;
+            }}
           />
         </Suspense>
       )}

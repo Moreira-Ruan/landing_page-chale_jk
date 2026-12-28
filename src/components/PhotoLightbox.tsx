@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { GalleryItem } from '../types/gallery';
+import { resolveGalleryIndexInCollection } from '../data/gallery';
 
 const LIGHTBOX_EASE: [number, number, number, number] = [0.4, 0, 0.2, 1];
 const CROSSFADE_DURATION_S = 0.4; // 400ms (entre 380 e 420ms)
@@ -15,6 +16,7 @@ interface PhotoLightboxProps {
   initialIndex: number | null;
   openedFrom: 'main' | 'all';
   onClose: () => void;
+  onActiveItemChange?: (item: GalleryItem) => void;
 }
 
 /**
@@ -68,19 +70,28 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
   initialIndex,
   openedFrom,
   onClose,
+  onActiveItemChange,
 }) => {
   const shouldReduceMotion = useReducedMotion();
   const isOpen = initialIndex !== null && items.length > 0;
   const totalItems = items.length;
 
   // Índice efetivamente exibido no topo e índice da camada inferior durante o crossfade
-  const [activeIndex, setActiveIndex] = useState<number>(initialIndex ?? 0);
+  const [activeIndex, setActiveIndex] = useState<number>(() => {
+    if (initialIndex === null || items.length === 0) return 0;
+    return Math.max(0, Math.min(initialIndex, items.length - 1));
+  });
   const [previousIndex, setPreviousIndex] = useState<number | null>(null);
   const [isSlowLoading, setIsSlowLoading] = useState(false);
 
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const requestIdRef = useRef(0);
   const activeIndexRef = useRef(activeIndex);
+  const activeSlugRef = useRef<string | null>(
+    initialIndex !== null ? (items[initialIndex]?.slug ?? null) : null,
+  );
+  const prevItemsRef = useRef<GalleryItem[]>(items);
+  const wasOpenRef = useRef(false);
   const isMountedRef = useRef(true);
   const decodeCacheRef = useRef<Map<string, Promise<void>>>(new Map());
 
@@ -112,7 +123,9 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
 
   // Sincroniza abertura inicial e limpa cache/estados ao fechar
   useEffect(() => {
-    if (initialIndex === null) {
+    if (initialIndex === null || items.length === 0) {
+      wasOpenRef.current = false;
+      activeSlugRef.current = null;
       requestIdRef.current += 1;
       setPreviousIndex(null);
       setIsSlowLoading(false);
@@ -120,19 +133,54 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
       return;
     }
 
-    setActiveIndex(initialIndex);
-    setPreviousIndex(null);
-    setIsSlowLoading(false);
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
+      const safeInitial = Math.max(0, Math.min(initialIndex, items.length - 1));
+      setActiveIndex(safeInitial);
+      setPreviousIndex(null);
+      setIsSlowLoading(false);
 
-    // Garante decodificação da foto inicial e foca o botão de fechar
-    const currentItem = items[initialIndex];
-    if (currentItem) {
-      void ensureDecoded(currentItem).catch(() => {});
+      const currentItem = items[safeInitial];
+      if (currentItem) {
+        activeSlugRef.current = currentItem.slug;
+        void ensureDecoded(currentItem).catch(() => {});
+      }
+      window.requestAnimationFrame(() => {
+        closeBtnRef.current?.focus();
+      });
     }
-    window.requestAnimationFrame(() => {
-      closeBtnRef.current?.focus();
-    });
   }, [initialIndex, items, ensureDecoded]);
+
+  // Preserva o ambiente visualizado quando a coleção muda (ex.: redimensionamento ou rotação)
+  useEffect(() => {
+    if (prevItemsRef.current === items) return;
+    prevItemsRef.current = items;
+
+    if (!isOpen || !activeSlugRef.current) return;
+    const mappedIdx = resolveGalleryIndexInCollection(
+      activeSlugRef.current,
+      items,
+    );
+    if (mappedIdx !== -1) {
+      setPreviousIndex(null);
+      setIsSlowLoading(false);
+      setActiveIndex(mappedIdx);
+      const mappedItem = items[mappedIdx];
+      if (mappedItem) {
+        activeSlugRef.current = mappedItem.slug;
+        void ensureDecoded(mappedItem).catch(() => {});
+      }
+    }
+  }, [items, isOpen, ensureDecoded]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const activeItem = items[activeIndex];
+    if (activeItem) {
+      activeSlugRef.current = activeItem.slug;
+      onActiveItemChange?.(activeItem);
+    }
+  }, [isOpen, items, activeIndex, onActiveItemChange]);
 
   // Pré-carrega e decodifica apenas a foto imediatamente anterior e a seguinte
   useEffect(() => {

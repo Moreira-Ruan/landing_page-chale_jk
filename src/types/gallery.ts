@@ -5,6 +5,8 @@ export type MediaType =
   | 'Imagem do projeto'
   | 'Vídeo';
 
+export type GalleryOrientation = 'horizontal' | 'vertical';
+
 export interface GalleryImageSources {
   small: string;
   medium: string;
@@ -27,5 +29,6 @@ export interface GalleryItem {
   featured: boolean;
   order: number;
   date: string;
+  equivalentSlug?: string;
   videoUrl?: string;
 }

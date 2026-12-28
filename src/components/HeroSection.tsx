@@ -93,22 +93,14 @@ export const HeroSection: React.FC = () => {
         </p>
 
         <h1
-          className="serif-title jk-hero-title text-[clamp(2.375rem,4.8vw,4.75rem)] text-white md:text-brand-cream font-medium tracking-[-0.02em] leading-[1.08] max-w-[16ch] sm:max-w-[18ch] [text-wrap:balance] drop-shadow-[0_2px_16px_rgba(0,0,0,0.30)]"
+          className={`serif-title jk-hero-title text-[clamp(2.375rem,4.8vw,4.75rem)] text-white md:text-brand-cream font-medium tracking-[-0.02em] leading-[1.08] max-w-[16ch] sm:max-w-[18ch] [text-wrap:balance] drop-shadow-[0_2px_16px_rgba(0,0,0,0.30)] ${
+            playEntrance ? 'jk-hero-title-enter' : ''
+          }`}
           id="hero-title"
         >
-          <span className="block overflow-hidden pb-[0.08em] -mb-[0.08em]">
-            <span
-              className={`block ${playEntrance ? 'jk-hero-title-line-1' : ''}`}
-            >
-              Seu refúgio a dois
-            </span>
-          </span>
-          <span className="block overflow-hidden pb-[0.12em] -mb-[0.12em]">
-            <span
-              className={`block ${playEntrance ? 'jk-hero-title-line-2' : ''}`}
-            >
-              em <span className="italic font-normal">Pirenópolis</span>
-            </span>
+          <span className="block">Seu refúgio a dois</span>
+          <span className="block">
+            em <span className="italic font-normal">Pirenópolis</span>
           </span>
         </h1>
 
@@ -123,15 +115,15 @@ export const HeroSection: React.FC = () => {
         </p>
 
         <div
-          className="jk-hero-actions mt-7 sm:mt-9 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full sm:w-auto"
+          className={`jk-hero-actions mt-7 sm:mt-9 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full sm:w-auto ${
+            playEntrance ? 'jk-hero-actions-enter' : ''
+          }`}
           id="hero-actions"
         >
           {isInquiryEnabled ? (
             <a
               href="#reservas"
-              className={`w-full max-w-[280px] sm:w-auto min-h-[46px] bg-brand-cream hover:bg-brand-light text-brand-dark px-6 py-3 sm:px-7 sm:py-3.5 rounded-full text-sm font-semibold shadow-sm [@media(hover:hover)]:hover:-translate-y-0.5 active:scale-[0.98] transition-[background-color,transform,box-shadow] duration-200 flex items-center justify-center gap-2.5 group ${
-                playEntrance ? 'jk-hero-cta-1-enter' : ''
-              }`}
+              className="w-full max-w-[280px] sm:w-auto min-h-[46px] bg-brand-cream hover:bg-brand-light text-brand-dark px-6 py-3 sm:px-7 sm:py-3.5 rounded-full text-sm font-semibold shadow-sm [@media(hover:hover)]:hover:-translate-y-0.5 active:scale-[0.98] transition-[background-color,transform,box-shadow] duration-200 flex items-center justify-center gap-2.5 group"
               id="hero-primary-cta"
             >
               <PrimaryIcon
@@ -155,9 +147,7 @@ export const HeroSection: React.FC = () => {
                   page_type: 'home',
                 })
               }
-              className={`w-full max-w-[280px] sm:w-auto min-h-[46px] bg-brand-cream hover:bg-brand-light text-brand-dark px-6 py-3 sm:px-7 sm:py-3.5 rounded-full text-sm font-semibold shadow-sm [@media(hover:hover)]:hover:-translate-y-0.5 active:scale-[0.98] transition-[background-color,transform,box-shadow] duration-200 flex items-center justify-center gap-2.5 group ${
-                playEntrance ? 'jk-hero-cta-1-enter' : ''
-              }`}
+              className="w-full max-w-[280px] sm:w-auto min-h-[46px] bg-brand-cream hover:bg-brand-light text-brand-dark px-6 py-3 sm:px-7 sm:py-3.5 rounded-full text-sm font-semibold shadow-sm [@media(hover:hover)]:hover:-translate-y-0.5 active:scale-[0.98] transition-[background-color,transform,box-shadow] duration-200 flex items-center justify-center gap-2.5 group"
               id="hero-primary-cta"
             >
               <PrimaryIcon
@@ -172,9 +162,7 @@ export const HeroSection: React.FC = () => {
 
           <a
             href="#o-chale"
-            className={`w-full max-w-[280px] sm:w-auto min-h-[46px] bg-black/40 md:bg-black/25 hover:bg-black/50 md:hover:bg-black/40 text-white md:text-brand-cream border border-brand-cream/65 md:border-brand-cream/45 hover:border-brand-cream/85 md:hover:border-brand-cream/70 backdrop-blur-[2px] px-6 py-3 sm:px-7 sm:py-3.5 rounded-full text-sm font-medium [@media(hover:hover)]:hover:-translate-y-0.5 active:scale-[0.98] transition-[background-color,border-color,transform] duration-200 flex items-center justify-center gap-2 group ${
-              playEntrance ? 'jk-hero-cta-2-enter' : ''
-            }`}
+            className="w-full max-w-[280px] sm:w-auto min-h-[46px] bg-black/40 md:bg-black/25 hover:bg-black/50 md:hover:bg-black/40 text-white md:text-brand-cream border border-brand-cream/65 md:border-brand-cream/45 hover:border-brand-cream/85 md:hover:border-brand-cream/70 backdrop-blur-[2px] px-6 py-3 sm:px-7 sm:py-3.5 rounded-full text-sm font-medium [@media(hover:hover)]:hover:-translate-y-0.5 active:scale-[0.98] transition-[background-color,border-color,transform] duration-200 flex items-center justify-center gap-2 group"
             id="hero-secondary-cta"
           >
             <span>Conhecer o chalé</span>

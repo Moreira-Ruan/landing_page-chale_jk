@@ -56,7 +56,7 @@
    ============================================================================ */
 @keyframes jk-hero-zoom-mobile {
   from {
-    transform: scale(1.025);
+    transform: scale(1.035);
   }
   to {
     transform: scale(1);
@@ -65,7 +65,7 @@
 
 @keyframes jk-hero-zoom-desktop {
   from {
-    transform: scale(1.045);
+    transform: scale(1.055);
   }
   to {
     transform: scale(1);
@@ -74,7 +74,7 @@
 
 @keyframes jk-hero-slide-up-8 {
   from {
-    opacity: 0.01;
+    opacity: 0;
     transform: translateY(8px);
   }
   to {
@@ -83,18 +83,9 @@
   }
 }
 
-@keyframes jk-hero-title-mask {
-  from {
-    transform: translateY(20px);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
 @keyframes jk-hero-slide-up-12 {
   from {
-    opacity: 0.01;
+    opacity: 0;
     transform: translateY(12px);
   }
   to {
@@ -105,7 +96,7 @@
 
 @keyframes jk-hero-slide-up-16 {
   from {
-    opacity: 0.01;
+    opacity: 0;
     transform: translateY(16px);
   }
   to {
@@ -114,58 +105,54 @@
   }
 }
 
+@keyframes jk-hero-slide-up-18 {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .jk-hero-bg-enter {
-  animation: jk-hero-zoom-mobile 2200ms var(--ease-editorial) both;
+  animation: jk-hero-zoom-mobile 6000ms var(--ease-editorial) both;
 }
 
 @media (min-width: 768px) {
   .jk-hero-bg-enter {
-    animation: jk-hero-zoom-desktop 2600ms var(--ease-editorial) both;
+    animation: jk-hero-zoom-desktop 6000ms var(--ease-editorial) both;
   }
 }
 
 .jk-hero-eyebrow-enter {
-  animation: jk-hero-slide-up-8 600ms var(--ease-editorial) 100ms both;
+  animation: jk-hero-slide-up-8 900ms var(--ease-editorial) 150ms both;
 }
 
-.jk-hero-title-line-1 {
-  animation: jk-hero-title-mask 800ms var(--ease-editorial) 150ms both;
-}
-
-.jk-hero-title-line-2 {
-  animation: jk-hero-title-mask 800ms var(--ease-editorial) 250ms both;
+.jk-hero-title-enter {
+  animation: jk-hero-slide-up-18 1200ms var(--ease-editorial) 300ms both;
 }
 
 .jk-hero-subtitle-enter {
-  animation: jk-hero-slide-up-12 700ms var(--ease-editorial) 350ms both;
+  animation: jk-hero-slide-up-12 1000ms var(--ease-editorial) 550ms both;
 }
 
-.jk-hero-cta-1-enter {
-  animation: jk-hero-slide-up-12 650ms var(--ease-editorial) 450ms both;
-}
-
-.jk-hero-cta-2-enter {
-  animation: jk-hero-slide-up-12 650ms var(--ease-editorial) 530ms both;
+.jk-hero-actions-enter {
+  animation: jk-hero-slide-up-12 900ms var(--ease-editorial) 750ms both;
 }
 
 .jk-booking-bar-enter {
-  animation: jk-hero-slide-up-16 750ms var(--ease-editorial) 500ms both;
-}
-
-.jk-nav-inner-enter {
-  animation: jk-hero-slide-up-8 550ms var(--ease-editorial) 60ms both;
+  animation: jk-hero-slide-up-16 1000ms var(--ease-editorial) 900ms both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .jk-hero-bg-enter,
   .jk-hero-eyebrow-enter,
-  .jk-hero-title-line-1,
-  .jk-hero-title-line-2,
+  .jk-hero-title-enter,
   .jk-hero-subtitle-enter,
-  .jk-hero-cta-1-enter,
-  .jk-hero-cta-2-enter,
-  .jk-booking-bar-enter,
-  .jk-nav-inner-enter {
+  .jk-hero-actions-enter,
+  .jk-booking-bar-enter {
     animation: none !important;
     transform: none !important;
     opacity: 1 !important;

@@ -13,8 +13,8 @@ export const MOTION_TIMING = {
   revealMs: 700,
   mosaicMs: 880,
   mosaicStaggerMs: 80,
-  heroBgDesktopMs: 2600,
-  heroBgMobileMs: 2200,
+  heroBgDesktopMs: 6000,
+  heroBgMobileMs: 6000,
 } as const;
 
 export const MOTION_VIEWPORT = {
